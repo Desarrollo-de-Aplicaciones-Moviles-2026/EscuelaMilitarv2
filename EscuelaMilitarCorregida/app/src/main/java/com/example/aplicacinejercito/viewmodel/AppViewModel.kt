@@ -37,7 +37,10 @@ class AppViewModel(private val repository: DeportesRepository, private val prefe
         _estado.update { it.copy(cargando = true, error = null) }
         carga = viewModelScope.launch {
             try {
+                // Primero se recibe lo que ya existe en la nube; solo si no hay nada se crean los datos de demostración.
+                repository.sincronizar()
                 repository.inicializar()
+                repository.sincronizar()
                 combine(repository.observarDatos(), usuarioId, preferencias.preferencias, ahora) { datos, id, prefs, tiempo ->
                     AppUiState(cargando = false, usuario = datos.usuarios.firstOrNull { it.id == id && it.activo }, datos = datos, preferencias = prefs, ahora = tiempo)
                 }.collect { _estado.value = it }

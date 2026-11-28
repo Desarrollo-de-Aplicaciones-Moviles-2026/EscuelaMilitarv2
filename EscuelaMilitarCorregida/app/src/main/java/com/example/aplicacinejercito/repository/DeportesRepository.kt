@@ -1,19 +1,28 @@
 package com.example.aplicacinejercito.repository
 
 import androidx.room.withTransaction
+import com.example.aplicacinejercito.data.AlmacenRemoto
 import com.example.aplicacinejercito.data.AppDatabase
 import com.example.aplicacinejercito.data.DatosDemostracion
+import com.example.aplicacinejercito.data.Sincronizacion
 import com.example.aplicacinejercito.model.*
 import java.time.Clock
 import java.util.Locale
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 
 class ReglaNegocioException(message: String) : IllegalArgumentException(message)
 
 /** Única entrada a los datos. Cada operación verifica sus reglas dentro de una transacción. */
-class DeportesRepository(private val db: AppDatabase, private val clock: Clock = Clock.system(Fechas.zona)) {
+class DeportesRepository(
+    private val db: AppDatabase,
+    private val clock: Clock = Clock.system(Fechas.zona),
+    private val remoto: AlmacenRemoto? = null
+) {
     private val dao = db.dao()
     private fun id() = UUID.randomUUID().toString()
     private fun exigir(condicion: Boolean, mensaje: String) { if (!condicion) throw ReglaNegocioException(mensaje) }
@@ -24,6 +33,16 @@ class DeportesRepository(private val db: AppDatabase, private val clock: Clock =
     }
     private suspend fun notificacion(usuarioId: String, titulo: String, detalle: String, tipo: TipoNotificacion) {
         dao.insertarNotificacion(NotificacionModel(id(), usuarioId, titulo, detalle, clock.millis(), tipo))
+    }
+
+    /** Intercambia cambios con Supabase. Sin conexión devuelve false y la app sigue con los datos locales. */
+    suspend fun sincronizar(): Boolean {
+        val almacen = remoto ?: return false
+        return try {
+            withContext(Dispatchers.IO) { Sincronizacion.sincronizar(db.openHelper.writableDatabase, almacen) }
+            true
+        } catch (e: CancellationException) { throw e }
+        catch (e: Exception) { false }
     }
 
     suspend fun inicializar() = db.withTransaction {
