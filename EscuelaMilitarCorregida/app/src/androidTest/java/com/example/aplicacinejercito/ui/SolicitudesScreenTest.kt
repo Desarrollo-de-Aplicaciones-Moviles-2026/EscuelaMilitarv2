@@ -5,8 +5,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.test.assertDoesNotExist
-import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -16,10 +14,8 @@ import com.example.aplicacinejercito.data.DatosDemostracion
 import com.example.aplicacinejercito.model.DatosApp
 import com.example.aplicacinejercito.model.EstadoReserva
 import com.example.aplicacinejercito.model.Fechas
-import com.example.aplicacinejercito.model.RechazoFormulario
 import com.example.aplicacinejercito.model.ReservaModel
 import com.example.aplicacinejercito.model.SolicitudesUiState
-import com.example.aplicacinejercito.ui.components.ContenidoRechazo
 import com.example.aplicacinejercito.ui.screens.SolicitudesScreen
 import com.example.aplicacinejercito.ui.theme.AplicacinEjercitoTheme
 import org.junit.Assert.assertEquals
@@ -47,6 +43,7 @@ class SolicitudesScreenTest {
     )
 
     private var aprobarLlamado = 0
+    private var rechazarLlamado = 0
 
     private fun mostrarPantalla() {
         compose.setContent {
@@ -59,10 +56,8 @@ class SolicitudesScreenTest {
                         cargando = false,
                         cambiar = { cambio -> filtros = cambio(filtros) },
                         aprobar = { aprobarLlamado++ },
-                        abrirRechazo = { filtros = filtros.copy(rechazo = RechazoFormulario()) },
-                        cambiarRechazo = { cambio -> filtros = filtros.copy(rechazo = filtros.rechazo?.let(cambio)) },
-                        cerrarRechazo = { filtros = filtros.copy(rechazo = null) },
-                        confirmarRechazo = { filtros = filtros.copy(rechazo = null) }
+                        rechazar = { rechazarLlamado++ },
+                        limpiarExpiradas = {}
                     )
                 }
             }
@@ -72,7 +67,7 @@ class SolicitudesScreenTest {
     @Test
     fun muestraPestanasGradosYContadores() {
         mostrarPantalla()
-        compose.onNodeWithText("Por revisar (3)").assertExists()
+        compose.onNodeWithText("Pendientes (3)").assertExists()
         compose.onNodeWithText("Procesadas (1)").assertExists()
         compose.onNodeWithText("Todos (3)").assertExists()
         compose.onNodeWithText("Tenientes (1)").assertExists()
@@ -106,42 +101,14 @@ class SolicitudesScreenTest {
     }
 
     @Test
-    fun rechazarAbreElMenuDeMotivo() {
+    fun rechazarEsDirectoYNoMuestraEstadoPendiente() {
         mostrarPantalla()
+        compose.onNodeWithText("Pendiente", substring = false).assertDoesNotExist()
+        compose.onNodeWithText("Estado", substring = false).assertDoesNotExist()
         compose.onNodeWithText("Estadio").performClick()
         compose.onNodeWithText("Rechazar").performClick()
-        compose.onNodeWithText("Rechazar 1 solicitud").assertExists()
-        compose.onNodeWithText("Instalación en mantenimiento").assertExists()
-    }
-}
-
-/** Pruebas del menú de motivo, sin la hoja: se renderiza el contenido directamente. */
-@RunWith(AndroidJUnit4::class)
-class ContenidoRechazoTest {
-    @get:Rule val compose = createComposeRule()
-
-    @Test
-    fun otroMuestraElCampoDeTextoYCancelarLoCierra() {
-        var cancelado = false
-        compose.setContent {
-            AplicacinEjercitoTheme {
-                Surface {
-                    var formulario by remember { mutableStateOf(RechazoFormulario()) }
-                    ContenidoRechazo(
-                        cantidad = 2,
-                        formulario = formulario,
-                        cargando = false,
-                        cambiar = { cambio -> formulario = cambio(formulario) },
-                        cancelar = { cancelado = true },
-                        confirmar = {}
-                    )
-                }
-            }
-        }
+        assertEquals(1, rechazarLlamado)
+        compose.onNodeWithText("Instalación en mantenimiento").assertDoesNotExist()
         compose.onNodeWithText("Escribe el motivo").assertDoesNotExist()
-        compose.onNodeWithText("Otro").performClick()
-        compose.onNodeWithText("Escribe el motivo").assertExists()
-        compose.onNodeWithText("Cancelar").performClick()
-        assertTrue(cancelado)
     }
 }

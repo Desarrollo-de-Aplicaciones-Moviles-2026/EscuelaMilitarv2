@@ -1,0 +1,48 @@
+{
+  "version": "1.12",
+  "versionCode": 13,
+  "variante": "release",
+  "paquete": "com.example.aplicacinejercito",
+  "minSdk": 24,
+  "api_url": "https://escuela-militar-api-vnares94.onrender.com/",
+  "apk": "EscuelaMilitar-1.12-release.apk",
+  "apk_bytes": 12675781,
+  "apk_sha256": "03f1d5ecc787cd667ab45d429b1112eb10871a7831fb0e3122df3d6355690aed",
+  "firma": {
+    "verificada": true,
+    "certificado_sha256": "f344fe8c5b76f0a31c46508e90ddb2a0460ea6c86ab5bf6ce5d662b74b01ca14",
+    "algoritmo": "RSA",
+    "bits": 3072,
+    "alias": "escuela-militar",
+    "coincide_con_jks": true
+  },
+  "android_tests": {
+    "tests": 139,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "spring_tests": {
+    "tests": 51,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "cobertura_lineas": {
+    "cubiertas": 1191,
+    "total": 1237,
+    "porcentaje": 96.28,
+    "paquetes": {
+      "com/example/aplicacinejercito/repository": 97.96,
+      "com/example/aplicacinejercito/model": 98.82,
+      "com/example/aplicacinejercito/data": 89.68,
+      "com/example/aplicacinejercito/viewmodel": 93.73
+    }
+  },
+  "lint_release": {
+    "Warning": 6
+  },
+  "instrumentadas": "Compiladas; no ejecutadas en un teléfono físico",
+  "prueba_fisica_release": "Pendiente de confirmación del usuario",
+  "trello": "Pendiente de incorporar"
+}

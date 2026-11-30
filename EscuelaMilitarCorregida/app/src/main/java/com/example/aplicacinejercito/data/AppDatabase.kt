@@ -8,7 +8,7 @@ import com.example.aplicacinejercito.model.*
     entities = [UsuarioModel::class, CanchaModel::class, ReservaModel::class, PoliticaModel::class,
         EventoModel::class, EventoCanchaModel::class, EquipoModel::class, IntegranteModel::class,
         EsperaModel::class, NotificacionModel::class],
-    version = 2,
+    version = 4,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {

@@ -1,0 +1,51 @@
+VERIFICACIÓN DEL APK RELEASE
+
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): false
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: CN=Escuela Militar DSY1105, OU=Entrega academica, O=Proyecto DSY1105, L=Santiago, C=CL
+Signer #1 certificate SHA-256 digest: f344fe8c5b76f0a31c46508e90ddb2a0460ea6c86ab5bf6ce5d662b74b01ca14
+Signer #1 certificate SHA-1 digest: 00908febdb13d8d70995a9e6a9d5d84529c7d9ab
+Signer #1 certificate MD5 digest: fdb228ccf1af0493dadcf99df61642ee
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 3072
+Signer #1 public key SHA-256 digest: e7e6c41af4fa3ba6bf599653b7cedc8325055dafa9cf083d601f005d20ef72ff
+Signer #1 public key SHA-1 digest: 0df24c3bc9ef035bdc122e15af3cb183232058ac
+Signer #1 public key MD5 digest: 22d34d31d865c968261e2e64bb9456e9
+
+METADATOS DEL KEYSTORE PRIVADO
+
+Alias name: escuela-militar
+Creation date: Nov 29, 2026
+Entry type: PrivateKeyEntry
+Certificate chain length: 1
+Certificate[1]:
+Owner: CN=Escuela Militar DSY1105, OU=Entrega academica, O=Proyecto DSY1105, L=Santiago, C=CL
+Issuer: CN=Escuela Militar DSY1105, OU=Entrega academica, O=Proyecto DSY1105, L=Santiago, C=CL
+Serial number: 8a2e742a8bcbda85
+Valid from: Sun Nov 29 21:52:06 CLST 2026 until: Thu Apr 16 20:52:06 CLT 2054
+Certificate fingerprints:
+	 SHA1: 00:90:8F:EB:DB:13:D8:D7:09:95:A9:E6:A9:D5:D8:45:29:C7:D9:AB
+	 SHA256: F3:44:FE:8C:5B:76:F0:A3:1C:46:50:8E:90:DD:B2:A0:46:0E:A6:C8:6A:B5:BF:6C:E5:D6:62:B7:4B:01:CA:14
+Signature algorithm name: SHA256withRSA
+Subject Public Key Algorithm: 3072-bit RSA key
+Version: 3
+
+Extensions:
+
+#1: ObjectId: 2.5.29.14 Criticality=false
+SubjectKeyIdentifier [
+KeyIdentifier [
+0000: 57 18 27 65 F4 50 16 99   9B D9 A2 DC 5F 0A EC 26  W.'e.P......_..&
+0010: F6 84 FA 06                                        ....
+]
+]
+
+
+Warning:
+The JKS keystore uses a proprietary format. It is recommended to migrate to PKCS12 which is an industry standard format using "keytool -importkeystore -srckeystore /home/vicente/Downloads/App Móviles/entrega-prueba/privado-firma/EscuelaMilitar-E4.jks -destkeystore /home/vicente/Downloads/App Móviles/entrega-prueba/privado-firma/EscuelaMilitar-E4.jks -deststoretype pkcs12".

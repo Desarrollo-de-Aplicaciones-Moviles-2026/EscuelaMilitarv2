@@ -17,28 +17,37 @@ import com.example.aplicacinejercito.ui.components.*
 @Composable
 fun SolicitudesScreen(datos: DatosApp, filtros: SolicitudesUiState, cargando: Boolean,
                       cambiar: ((SolicitudesUiState) -> SolicitudesUiState) -> Unit,
-                      aprobar: () -> Unit, abrirRechazo: () -> Unit,
-                      cambiarRechazo: ((RechazoFormulario) -> RechazoFormulario) -> Unit,
-                      cerrarRechazo: () -> Unit, confirmarRechazo: () -> Unit) {
+                      aprobar: () -> Unit, rechazar: () -> Unit, limpiarExpiradas: () -> Unit) {
     val reservas = SolicitudesModel.filtrar(datos, filtros)
     val seleccionables = SolicitudesModel.seleccionables(reservas)
     val marcadas = filtros.seleccionadas.intersect(seleccionables)
+    LaunchedEffect(seleccionables, filtros.seleccionadas) {
+        if (marcadas != filtros.seleccionadas) cambiar { it.copy(seleccionadas = it.seleccionadas.intersect(seleccionables)) }
+    }
     val todasMarcadas = seleccionables.isNotEmpty() && marcadas.size == seleccionables.size
     val nPendientes = SolicitudesModel.contarPendientes(datos)
     val nProcesadas = SolicitudesModel.contarProcesadas(datos)
+    val nExpiradas = SolicitudesModel.contarExpiradas(datos)
+    val pendientes = filtros.bandeja == BandejaSolicitudes.PENDIENTES
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f)) {
             Pagina {
-                ControlSegmentado(listOf("Por revisar ($nPendientes)", "Procesadas ($nProcesadas)"),
-                    if (filtros.procesadas) 1 else 0,
-                    { indice -> cambiar { it.copy(procesadas = indice == 1, seleccionadas = emptySet()) } })
+                ControlSegmentado(listOf("Pendientes ($nPendientes)", "Procesadas ($nProcesadas)", "Expiradas ($nExpiradas)"),
+                    filtros.bandeja.ordinal,
+                    { indice -> cambiar { it.copy(bandeja = BandejaSolicitudes.entries[indice], seleccionadas = emptySet()) } })
+                if (filtros.bandeja == BandejaSolicitudes.EXPIRADAS) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text("El horario de estas solicitudes ya pasó.", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                        TextButton(onClick = limpiarExpiradas, enabled = nExpiradas > 0 && !cargando) { Text("Limpiar") }
+                    }
+                }
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SolicitudesModel.contarPorGrado(datos, filtros.procesadas).forEach { conteo ->
+                    SolicitudesModel.contarPorGrado(datos, filtros.bandeja).forEach { conteo ->
                         FiltroGrado("${conteo.etiqueta} (${conteo.cantidad})", activo = filtros.grado == conteo.clave,
                             alClick = { cambiar { it.copy(grado = conteo.clave, seleccionadas = emptySet()) } })
                     }
                 }
-                if (!filtros.procesadas) {
+                if (pendientes) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("${marcadas.size} seleccionadas", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -52,19 +61,21 @@ fun SolicitudesScreen(datos: DatosApp, filtros: SolicitudesUiState, cargando: Bo
                 }
                 reservas.forEach { reserva ->
                     TarjetaSolicitud(reserva, datos,
+                        mostrarEstado = filtros.bandeja == BandejaSolicitudes.PROCESADAS,
                         seleccionable = reserva.id in seleccionables,
                         seleccionada = reserva.id in marcadas,
                         alSeleccionar = {
                             cambiar { it.copy(seleccionadas = if (reserva.id in it.seleccionadas) it.seleccionadas - reserva.id else it.seleccionadas + reserva.id) }
                         })
                 }
-                if (reservas.isEmpty()) Text(if (filtros.procesadas) "No hay solicitudes procesadas para este filtro." else "No hay solicitudes por revisar.")
+                if (reservas.isEmpty()) Text(when (filtros.bandeja) {
+                    BandejaSolicitudes.PENDIENTES -> "No hay solicitudes por revisar."
+                    BandejaSolicitudes.PROCESADAS -> "No hay solicitudes procesadas para este filtro."
+                    BandejaSolicitudes.EXPIRADAS -> "No hay solicitudes expiradas para este filtro."
+                })
             }
         }
-        if (!filtros.procesadas) BarraAccionesLote(habilitado = marcadas.isNotEmpty() && !cargando,
-            alRechazar = abrirRechazo, alAprobar = aprobar)
-    }
-    filtros.rechazo?.let { formulario ->
-        HojaRechazo(marcadas.size, formulario, cargando, cambiarRechazo, cerrarRechazo, confirmarRechazo)
+        if (pendientes) BarraAccionesLote(habilitado = marcadas.isNotEmpty() && !cargando,
+            alRechazar = rechazar, alAprobar = aprobar)
     }
 }

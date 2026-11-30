@@ -56,7 +56,7 @@ object ReglasReserva {
     }
 
     fun tokensUsados(reservas: List<ReservaModel>, usuarioId: String, hoy: LocalDate): Int = reservas.count {
-        it.usuarioId == usuarioId && it.semanaSolicitud == Fechas.semana(hoy) && it.ocupaHorario
+        it.usuarioId == usuarioId && it.semanaSolicitud == Fechas.semana(hoy) && it.activa
     }
 
     fun errorSolicitud(
@@ -71,7 +71,7 @@ object ReglasReserva {
         if (!Fechas.futuro(f.fecha, f.horaInicio, clock)) return "El bloque ya comenzó. Selecciona otro horario."
         if (!cancha.permite(f.fecha, f.horaInicio)) return "La instalación está cerrada en este día o bloque."
         if (tokensUsados(reservas, usuario.id, Fechas.hoy(clock)) >= politica.tokensSemana) return "No te quedan tokens esta semana."
-        if (reservas.any { it.ocupaHorario && it.usuarioId == usuario.id && it.fecha == f.fecha && it.horaInicio == f.horaInicio }) return "Ya tienes una reserva o solicitud en este horario."
+        if (reservas.any { it.activa && it.usuarioId == usuario.id && it.fecha == f.fecha && it.horaInicio == f.horaInicio }) return "Ya tienes una reserva o solicitud en este horario."
         if (reservas.any { it.ocupaHorario && it.canchaId == cancha.id && it.fecha == f.fecha && it.horaInicio == f.horaInicio }) return "El horario acaba de ser reservado. Elige otro bloque."
         if (bloqueadoPorEvento(cancha.id, f.fecha, f.horaInicio, eventos, relaciones)) return "Horario reservado para un evento institucional."
         return null

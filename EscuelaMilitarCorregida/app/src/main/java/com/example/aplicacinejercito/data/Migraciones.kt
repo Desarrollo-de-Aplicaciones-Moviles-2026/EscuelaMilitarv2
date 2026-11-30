@@ -5,6 +5,17 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 /** Migración explícita: elimina solo los campos retirados y conserva IDs, estados e historial. */
 object Migraciones {
+    val MIGRACION_3_4 = object : Migration(3, 4) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("DROP INDEX index_usuarios_correo")
+            db.execSQL("CREATE INDEX index_usuarios_correo ON usuarios (correo)")
+        }
+    }
+    val MIGRACION_2_3 = object : Migration(2, 3) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE reservas ADD COLUMN archivada INTEGER NOT NULL DEFAULT 0")
+        }
+    }
     internal val consultas1a2 = listOf(
         """CREATE TABLE reservas_nueva (id TEXT NOT NULL, usuarioId TEXT NOT NULL, canchaId TEXT NOT NULL, fecha TEXT NOT NULL, horaInicio INTEGER NOT NULL, estado TEXT NOT NULL, semanaSolicitud TEXT NOT NULL, PRIMARY KEY(id))""",
         """INSERT INTO reservas_nueva SELECT id, usuarioId, canchaId, fecha, horaInicio, estado, semanaSolicitud FROM reservas""",

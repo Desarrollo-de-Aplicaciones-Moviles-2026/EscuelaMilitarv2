@@ -95,18 +95,20 @@ fun FechaCompacta(fecha: String, destacada: Boolean = false) {
 }
 
 @Composable
-fun TarjetaEventoProximo(evento: EventoModel, datos: DatosApp, abrir: () -> Unit) {
+fun TarjetaEventoProximo(evento: EventoModel, datos: DatosApp, abrir: () -> Unit, mostrarEstado: Boolean = false) {
     OutlinedCard(onClick = abrir, modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
         Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             FechaCompacta(evento.fecha)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(evento.nombre, style = MaterialTheme.typography.titleSmall)
+                Text(evento.nombre, style = MaterialTheme.typography.titleMedium)
+                if (mostrarEstado) {
+                    EtiquetaEstado(if (!evento.activo) "Cancelada" else if (Fechas.futuro(evento.fecha, evento.horaInicio)) "Inscripciones abiertas" else "Inscripciones cerradas")
+                }
                 Text("%02d:00–%02d:00 · %s".format(evento.horaInicio, evento.horaFin, evento.disciplina), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 val lugares = datos.eventoCanchas.filter { it.eventoId == evento.id }.mapNotNull { rel -> datos.canchas.firstOrNull { it.id == rel.canchaId }?.nombre }
                 Text(lugares.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("Ver evento e inscripciones", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface)
             }
             Icon(Icons.Default.ChevronRight, null, Modifier.size(18.dp))
         }
@@ -114,9 +116,9 @@ fun TarjetaEventoProximo(evento: EventoModel, datos: DatosApp, abrir: () -> Unit
 }
 
 @Composable
-fun ResumenHorarios(cancha: CanchaModel) {
+fun ResumenHorarios(cancha: CanchaModel, mostrarInicios: Boolean = true) {
     val dias = listOf("Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do")
     Text(Horarios.dias(cancha.diasActivos).joinToString(" · ") { dias[it - 1] }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    Text(Horarios.horas(cancha.bloquesDisponibles).sorted().joinToString(" · ") { "%02d:00".format(it) }.let { "Inicios disponibles: $it" },
+    if (mostrarInicios) Text(Horarios.horas(cancha.bloquesDisponibles).sorted().joinToString(" · ") { "%02d:00".format(it) }.let { "Inicios disponibles: $it" },
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }

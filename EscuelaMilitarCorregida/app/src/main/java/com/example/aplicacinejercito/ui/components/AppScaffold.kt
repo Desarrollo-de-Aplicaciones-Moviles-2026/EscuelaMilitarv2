@@ -50,7 +50,7 @@ private fun tituloPantalla(ruta: String, admin: Boolean) = when (ruta) {
     Rutas.INSTALACIONES -> "Instalaciones"
     Rutas.FICHA -> "Ficha de la instalación"
     Rutas.EDITAR_CANCHA -> "Datos y horarios"
-    Rutas.NUEVO_EVENTO -> "Crear un evento"
+    Rutas.NUEVO_EVENTO -> "Datos del evento"
     Rutas.CONFIGURACION -> "Configuración"
     Rutas.POLITICAS -> "Políticas de reserva"
     Rutas.USUARIOS -> "Usuarios"

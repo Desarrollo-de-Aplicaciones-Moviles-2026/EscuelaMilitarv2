@@ -1,59 +1,47 @@
-# Pruebas de la versión 1.2
+# Pruebas de la entrega 1.12
 
-La ejecución y sus resultados reales se detallan en VERIFICACION.md. Los recorridos manuales siguientes son una guía para Android Studio y un teléfono; no significan que se hayan ejecutado aquí en hardware físico.
+## Resultados
 
-## Pruebas automatizadas
+- Android: **139 casos, 0 fallos, 0 errores y 0 omisiones** en la ejecución completa. Incluye lógica unitaria, Room/DataStore con Robolectric, interfaz Compose en JVM e integraciones; no son todos pruebas unitarias puras.
+- Spring: **51 pruebas, 0 fallos, 0 errores y 0 omisiones**.
+- Cobertura de líneas de lógica: **96,28 %**; umbral de 80 % aprobado en el total y por paquete. [Alcance de la medición](COBERTURA_LOGICA.md).
+- APK release compilado y firma propia verificada. Lint release: 0 errores y 6 advertencias.
+- Pruebas instrumentadas de Android compiladas; su ejecución en un dispositivo físico no se realizó en esta verificación.
+
+Los [resultados en JSON](evidencias/resultados.json), el [XML de cobertura](evidencias/cobertura.xml) y la [evidencia de firma](FIRMA_APK.md) corresponden al artefacto de entrega. El esquema de integración es PostgreSQL aislado con datos ficticios; las pruebas no se dirigen a la base compartida de Supabase.
+
+## Ejecutar pruebas unitarias Android
+
+Desde la carpeta Android, con JDK 17 y el SDK configurado:
 
 ```bash
-./gradlew testDebugUnitTest assembleDebug lintDebug compileDebugAndroidTestKotlin
+bash gradlew :app:testDebugUnitTest
+bash gradlew :app:verificarCoberturaLogica
+bash gradlew :app:compileDebugAndroidTestKotlin
 ```
 
-- ValidadoresTest: correo, clave, fechas, anticipación, normas, ocupación, conflictos con eventos, tokens, horarios y días por instalación, filtros de reportes y preferencias por cuenta.
-- PersistenciaTest: ejecuta Room y DataStore con Robolectric. Verifica catálogo, exclusión de reservas concurrentes, rechazo sin motivo, cancelación solo de confirmadas, lista de espera, horarios persistidos, notificaciones tipificadas y preferencias. Crea una base con el esquema 1, carga registros, ejecuta la migración real y abre el resultado con Room para validar esquema y datos. También comprueba la migración de una base antigua vacía.
-- PantallasTest: ejecuta Compose con Robolectric. Comprueba bloques visibles, ausencia de participantes y motivos, acciones de una pendiente, navegación inferior, evento seleccionado, filtros de instalaciones, reportes y selección de bloques por administración. Guarda capturas en `app/build/capturas-pruebas` para inspección visual.
-- RepositorioInstrumentedTest: casos preparados para ejecutarse en emulador o teléfono con `connectedDebugAndroidTest`. La compilación de estos tests se verifica por separado; no equivale a su ejecución en un dispositivo.
+JUnit y Kotest comprueban resultados; MockK simula dependencias; coroutines-test controla operaciones asíncronas; Robolectric permite ejecutar componentes Android en JVM. Por ejemplo, ValidadoresTest comprueba fechas, tokens y ocupación; LoginViewModelTest prueba errores, éxito y bloqueo de envíos duplicados sin requerir un servidor real.
 
-La primera ejecución necesita internet para descargar dependencias de pruebas y el Android simulado por Robolectric. Las pruebas locales usan API 28; se recomienda complementar con Android reciente en emulador o teléfono.
+## Incluir las comprobaciones de conectividad
 
-## Recorridos manuales sugeridos
+Iniciar una API Spring local con DEMO_DATA=true y una base de pruebas aislada. Definir su URL; nunca apuntar esta variable al servicio compartido de Supabase porque los casos crean y modifican datos ficticios.
 
-| Caso | Acción | Resultado esperado |
-| --- | --- | --- |
-| Acceso | Entrar con cada cuenta del README | Inicio y menú acordes al rol. |
-| Estilo | Abrir inicio, reserva, configuración y reportes | Azul marino, dorado, tarjetas y títulos coherentes. |
-| Pantalla pequeña | Usar teléfono compacto y rotación | Menú de una línea; contenido desplazable; sin acciones recortadas. |
-| Pantalla amplia | Usar tablet | Navegación lateral y contenido centrado. |
-| Tema oscuro | Cambiar en Perfil o Ajustes → Preferencias | Colores legibles; persistencia tras reiniciar. |
-| Sin participantes | Recorrer búsqueda, confirmación, detalle, historial y CSV | No hay cantidad de participantes ni motivos de reserva. |
-| Calendario del cadete | Abrir fecha de reserva | Pasado y más de 3 días deshabilitados y grises, con política inicial. |
-| Otros grados | Repetir con cabo y teniente | Límites iniciales de 7 y 14 días. |
-| Hora pasada | Buscar una reserva para hoy | Bloques que ya empezaron deshabilitados. |
-| Jornada base | Abrir búsqueda en una instalación nueva | Diez bloques, desde 08:00–09:00 hasta 17:00–18:00. |
-| Horario personalizado | Admin cambia días y quita un bloque sin compromisos | El usuario no puede reservar ese día o bloque. |
-| Compromisos existentes | Quitar un bloque con una reserva o evento futuro | Se informa el conflicto y no se altera el horario guardado. |
-| Catálogo | Contar instalaciones activas en instalación nueva | 20 espacios; seis canchas de tenis separadas. |
-| Filtro de estado | Admin combina texto, archivo y estado | Listado y cantidad responden a todos los filtros. |
-| Solicitud | Usuario solicita bloque disponible y acepta normas | Pendiente, bloque ocupado y un token usado. |
-| Rechazo | Admin abre pendiente y pulsa Rechazar | Rechaza directamente sin escribir motivos; libera el token. |
-| Pendiente | Revisar como admin y como titular | No aparece Cancelar reserva. |
-| Confirmación | Admin aprueba pendiente | Estado confirmada y notificación al titular. |
-| Cancelación | Titular o admin cancela confirmada futura | Bloque libre; token liberado en su semana original. |
-| Espera | Dos personas se apuntan al mismo bloque ocupado; cancelar la confirmada | Se asigna por orden a la primera elegible, con política vigente. |
-| Reprogramación | Admin cambia una confirmada a otro bloque válido | Conserva semana del token y actualiza bloque y notificación. |
-| Navegación inferior | Desde detalle de evento, pasar a Agenda y volver a Eventos | Abre el listado principal, no el detalle anterior. Repetir en cada sección. |
-| Títulos | Recorrer pantallas secundarias | Encabezado describe la pantalla actual. |
-| Eventos de inicio | Tocar una tarjeta | Abre ese evento, con fecha, horario y lugar. |
-| Equipos | Inscribir equipo de la misma compañía | Respeta mínimo de integrantes, cupos y miembros únicos. |
-| Tipos de notificación | Cambiar filtro en cada rol | Solo se muestran notificaciones del tipo elegido y de esa cuenta. |
-| Preferencias de tipo | Desactivar Eventos | Se ocultan esas notificaciones y reaparecen al activar. |
-| Preferencia general | Desactivar todo y luego activar | Se conservan las selecciones de cada tipo. |
-| Separación por cuenta | Cambiar preferencias como usuario y entrar como admin | Las elecciones del usuario no modifican las del administrador. |
-| Reportes | Cambiar períodos y rango personalizado | Resúmenes y gráficos usan el mismo conjunto de reservas. |
-| CSV filtrado | Exportar y abrir el archivo | Contiene solo el período seleccionado y no incluye participantes ni motivos. |
-| Sin datos | Elegir un período sin reservas | Mensaje claro, contadores cero y ningún porcentaje inventado. |
-| Reinicio | Cerrar proceso y volver a entrar | Room conserva registros y DataStore las preferencias. |
-| Actualización | Ejecutar 1.2 sobre una instalación 1.1 sin borrar datos | Migra el esquema, conserva reservas y corrige el catálogo. |
-| Foto | Seleccionar una imagen y reiniciar | Foto visible si el proveedor conserva el acceso a su URI. |
-| Calendario externo | Agregar confirmada al calendario | Abre el editor del dispositivo; el usuario revisa y guarda. |
-| Rol | Entrar como usuario | No dispone de acciones administrativas. |
-| Cierre de sesión | Salir y presionar Atrás | No vuelve a la sesión cerrada. |
+```bash
+DEPORTES_TEST_API_URL=http://127.0.0.1:18082/ PROBAR_CLIMA_REAL=true bash gradlew :app:verificarCoberturaLogica
+```
+
+FlujoSpringRealTest utiliza varios clientes Retrofit y bases Room en memoria para comprobar solicitud, aprobación, rechazo automático, cancelación y gestión de eventos/equipos. ClimaApiRealTest consulta Open-Meteo. Si no se definen las variables, esas comprobaciones se omiten de forma explícita. La prueba de clima real depende de la disponibilidad de un servicio externo.
+
+## Pruebas Spring
+
+Desde el repositorio backend, preparar PostgreSQL según su README y ejecutar:
+
+```bash
+bash gradlew test
+```
+
+El perfil test utiliza TEST_DATABASE_URL, TEST_DATABASE_USER y TEST_DATABASE_PASSWORD con un esquema independiente. Incluye comprobaciones de autorización, reservas, conflictos, transacciones y otras operaciones del servicio.
+
+## Pruebas en un teléfono
+
+`connectedDebugAndroidTest` requiere un emulador o teléfono conectado. Compilar sus fuentes no equivale a ejecutarlas. El único recorrido manual final está en [VERIFICACION](VERIFICACION.md); falta confirmar ese recorrido con el APK release publicado.

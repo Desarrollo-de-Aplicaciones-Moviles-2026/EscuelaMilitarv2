@@ -41,7 +41,7 @@ fun TarjetaCancha(cancha: CanchaModel, estado: String = cancha.estado.etiqueta, 
                 }
             }
             EtiquetaEstado(if (cancha.activa) estado else "Archivada")
-            ResumenHorarios(cancha)
+            ResumenHorarios(cancha, mostrarInicios = false)
             Text("Ver detalle", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
         }
     }

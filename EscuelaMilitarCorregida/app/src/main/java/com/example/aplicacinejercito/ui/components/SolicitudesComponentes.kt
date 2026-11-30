@@ -22,7 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.aplicacinejercito.model.Grado
 
-// Control de dos pestañas con fondo gris y la opción activa en blanco.
+// Control de pestañas con fondo gris y la opción activa en blanco.
 @Composable
 fun ControlSegmentado(opciones: List<String>, seleccion: Int, cambiar: (Int) -> Unit) {
     Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {

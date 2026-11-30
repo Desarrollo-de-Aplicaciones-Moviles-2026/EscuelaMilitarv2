@@ -29,7 +29,7 @@ class DeportesRepositoryTest : FunSpec({
     val dao = mockk<AppDao>(relaxed = true)
     val db = mockk<AppDatabase>(relaxed = true)
     val clock = Clock.fixed(Instant.parse("2026-10-28T12:00:00Z"), Fechas.zona)
-    val repositorio = DeportesRepository(db, clock)
+    lateinit var repositorio: DeportesRepository
 
     val admin = UsuarioModel("admin", "Administración", "admin@escuelamilitar.cl", rol = Rol.ADMIN)
     val cadete = UsuarioModel("ml", "Martín Leiva", "m.leiva@escuelamilitar.cl", Grado.CADETE)
@@ -40,6 +40,7 @@ class DeportesRepositoryTest : FunSpec({
         mockkStatic("androidx.room.RoomDatabaseKt")
         coEvery { db.withTransaction<Any?>(any()) } coAnswers { (secondArg<suspend () -> Any?>()).invoke() }
         every { db.dao() } returns dao
+        repositorio = DeportesRepository(db, clock)
     }
 
     beforeTest {

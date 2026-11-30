@@ -7,10 +7,16 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.compose.currentBackStackEntryAsState
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import com.example.aplicacinejercito.model.*
 import com.example.aplicacinejercito.ui.components.*
 import com.example.aplicacinejercito.ui.screens.*
@@ -21,6 +27,7 @@ fun AppNavigation(estado: AppUiState, ancho: WindowWidthSizeClass, factory: AppV
     val login: LoginViewModel = viewModel(factory = factory)
     val cadete: CadeteViewModel = viewModel(factory = factory)
     val admin: AdminViewModel = viewModel(factory = factory)
+    val clima: ClimaViewModel = viewModel(factory = factory)
     val acceso by login.estado.collectAsStateWithLifecycle()
     val usuarioUi by cadete.estado.collectAsStateWithLifecycle()
     val adminUi by admin.estado.collectAsStateWithLifecycle()
@@ -31,7 +38,7 @@ fun AppNavigation(estado: AppUiState, ancho: WindowWidthSizeClass, factory: AppV
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         return
     }
-    if (estado.datos.usuarios.isEmpty()) {
+    if (estado.error != null && estado.datos.usuarios.isEmpty()) {
         Pagina { Text(estado.error ?: "No fue posible abrir los datos."); BotonPersonalizado("Reintentar", app::cargar) }
         return
     }
@@ -43,6 +50,13 @@ fun AppNavigation(estado: AppUiState, ancho: WindowWidthSizeClass, factory: AppV
     // Al cambiar de cuenta se crea otro NavHost. Atrás nunca permite volver a una sesión cerrada.
     key(usuario.id) {
         val nav = rememberNavController()
+        val entradaActual by nav.currentBackStackEntryAsState()
+        val lifecycle = LocalLifecycleOwner.current.lifecycle
+        LaunchedEffect(usuario.id, entradaActual?.destination?.route, lifecycle) {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (isActive) { app.actualizarReservas(); delay(5_000) }
+            }
+        }
         val snackbar = remember { SnackbarHostState() }
         val esAdmin = usuario.rol == Rol.ADMIN
         val accion = if (esAdmin) adminUi.accion else usuarioUi.accion
@@ -70,12 +84,20 @@ fun AppNavigation(estado: AppUiState, ancho: WindowWidthSizeClass, factory: AppV
         AppScaffold(nav, estado, ancho != WindowWidthSizeClass.Compact, accion.cargando, snackbar) {
             NavHost(navController = nav, startDestination = Rutas.INICIO) {
                 composable(Rutas.INICIO) {
-                    if (esAdmin) AdminScreen(estado, { nav.navigate(Rutas.SOLICITUDES) }, { nav.navigate(Rutas.INSTALACIONES) }, verReserva)
+                    val estadoClima by clima.estado.collectAsStateWithLifecycle()
+                    val cicloInicio = LocalLifecycleOwner.current.lifecycle
+                    LaunchedEffect(cicloInicio) {
+                        cicloInicio.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                            while (isActive) { clima.actualizar(); delay(ClimaViewModel.INTERVALO_MS) }
+                        }
+                    }
+                    if (esAdmin) AdminScreen(estado, { nav.navigate(Rutas.SOLICITUDES) }, { nav.navigate(Rutas.INSTALACIONES) }, verReserva, estadoClima, clima::reintentar)
                     else CadeteScreen(estado,
                         { cadete.nuevaReserva(); nav.navigate(Rutas.NUEVA_RESERVA) }, verReserva,
-                        { nav.navigate(Rutas.EVENTOS) }, { nav.navigate(Rutas.detalleEvento(it)) }, { nav.navigate(Rutas.RESERVAS) })
+                        { nav.navigate(Rutas.EVENTOS) }, { nav.navigate(Rutas.detalleEvento(it)) }, { nav.navigate(Rutas.RESERVAS) }, estadoClima, clima::reintentar)
                 }
-                composable(Rutas.CALENDARIO) { CalendarioScreen(estado.datos, verReserva, anticipacion = if (esAdmin) null else politica.anticipacionDias) }
+                composable(Rutas.CALENDARIO) { CalendarioScreen(estado.datos, verReserva, anticipacion = if (esAdmin) null else politica.anticipacionDias,
+                    detalleEvento = { nav.navigate(Rutas.detalleEvento(it)) }) }
                 composable(Rutas.NOTIFICACIONES) { NotificacionesScreen(estado, { nav.navigate(Rutas.PREFERENCIAS) }) }
                 composable(Rutas.AYUDA) { AyudaScreen(estado.datos.politicas) }
                 composable(Rutas.PREFERENCIAS) { PreferenciasScreen(estado, app::cambiarTema, app::cambiarNotificaciones, app::cambiarTipoNotificacion) }
@@ -107,7 +129,12 @@ fun AppNavigation(estado: AppUiState, ancho: WindowWidthSizeClass, factory: AppV
                     DetalleEventoScreen(evento, estado.datos, usuario, accion.cargando,
                         crearEquipo = { evento?.let { cadete.prepararEquipo(it, usuario.id); nav.navigate(Rutas.EQUIPO) } },
                         retirar = { if (esAdmin) admin.retirarEquipo(usuario.id, it) else cadete.retirarEquipo(usuario.id, it) },
-                        cancelar = { evento?.let { admin.cancelarEvento(usuario.id, it.id) } })
+                        cancelar = { evento?.let { admin.cancelarEvento(usuario.id, it.id) } },
+                        editar = { evento?.let { e ->
+                            admin.prepararEvento(e, estado.datos.eventoCanchas.filter { it.eventoId == e.id }.map { it.canchaId }.toSet())
+                            nav.navigate(Rutas.NUEVO_EVENTO)
+                        } },
+                        eliminar = { evento?.let { admin.eliminarEvento(usuario.id, it.id) } })
                 }
                 if (!esAdmin) {
                     composable(Rutas.RESERVAS) { MisReservasScreen(estado.datos, usuario.id, verReserva) }
@@ -136,8 +163,8 @@ fun AppNavigation(estado: AppUiState, ancho: WindowWidthSizeClass, factory: AppV
                 } else {
                     composable(Rutas.SOLICITUDES) {
                         SolicitudesScreen(estado.datos, adminUi.solicitudes, accion.cargando, admin::cambiarSolicitudes,
-                            { admin.aprobarSeleccionadas(usuario.id) }, admin::abrirRechazo, admin::cambiarRechazo,
-                            admin::cerrarRechazo, { admin.confirmarRechazo(usuario.id) })
+                            { admin.aprobarSeleccionadas(usuario.id) }, { admin.rechazarSeleccionadas(usuario.id) },
+                            { admin.limpiarExpiradas(usuario.id) })
                     }
                     composable(Rutas.INSTALACIONES) {
                         InstalacionesScreen(estado.datos, { admin.prepararCancha(null); nav.navigate(Rutas.EDITAR_CANCHA) }, { nav.navigate(Rutas.ficha(it)) })
@@ -167,7 +194,8 @@ fun AppNavigation(estado: AppUiState, ancho: WindowWidthSizeClass, factory: AppV
                             { activo -> persona?.let { admin.cambiarEstadoUsuario(usuario.id, it.id, activo) } }, verReserva)
                     }
                     composable(Rutas.REPORTES) { ReportesScreen(estado.datos, adminUi.reporte, admin::cambiarReporte) }
-                    composable(Rutas.INSTITUCIONAL) { CalendarioScreen(estado.datos, verReserva, institucional = true) }
+                    composable(Rutas.INSTITUCIONAL) { CalendarioScreen(estado.datos, verReserva, institucional = true,
+                        detalleEvento = { nav.navigate(Rutas.detalleEvento(it)) }) }
                 }
             }
         }

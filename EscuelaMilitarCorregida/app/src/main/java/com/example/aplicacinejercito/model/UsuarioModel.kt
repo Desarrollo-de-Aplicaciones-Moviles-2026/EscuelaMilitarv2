@@ -7,7 +7,8 @@ import androidx.room.PrimaryKey
 enum class Rol { USUARIO, ADMIN }
 enum class Grado(val etiqueta: String) { TENIENTE("Teniente"), CABO("Cabo"), CADETE("Cadete") }
 
-@Entity(tableName = "usuarios", indices = [Index(value = ["correo"], unique = true)])
+// Los correos ajenos llegan vacíos por privacidad. La identidad de caché es el ID del servidor.
+@Entity(tableName = "usuarios", indices = [Index(value = ["correo"])])
 data class UsuarioModel(
     @PrimaryKey val id: String,
     val nombre: String,

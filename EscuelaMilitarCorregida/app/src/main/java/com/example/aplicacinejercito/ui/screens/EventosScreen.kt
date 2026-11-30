@@ -14,12 +14,10 @@ import com.example.aplicacinejercito.ui.components.*
 @Composable
 fun EventosScreen(datos: DatosApp, usuario: UsuarioModel, detalle: (String) -> Unit, nuevo: () -> Unit = {}) {
     Pagina {
-        Text("Eventos y competencias", style = MaterialTheme.typography.headlineSmall)
         if (usuario.rol == Rol.ADMIN) BotonPersonalizado("Crear evento o competencia", nuevo)
         if (datos.eventos.isEmpty()) Text("No hay eventos registrados.")
         datos.eventos.sortedWith(compareBy({ it.fecha }, { it.horaInicio })).forEach { e ->
-            TarjetaEventoProximo(e, datos, { detalle(e.id) })
-            EtiquetaEstado(if (!e.activo) "Cancelada" else if (Fechas.futuro(e.fecha, e.horaInicio)) "Inscripciones abiertas" else "Inscripciones cerradas")
+            TarjetaEventoProximo(e, datos, { detalle(e.id) }, mostrarEstado = true)
         }
     }
 }

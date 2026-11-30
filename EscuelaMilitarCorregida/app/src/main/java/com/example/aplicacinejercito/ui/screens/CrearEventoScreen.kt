@@ -15,7 +15,7 @@ import com.example.aplicacinejercito.ui.components.*
 fun CrearEventoScreen(f: EventoFormulario, datos: DatosApp, accion: AccionUiState,
                       cambiar: ((EventoFormulario) -> EventoFormulario) -> Unit, guardar: () -> Unit) {
     Pagina {
-        Text("Nuevo evento", style = MaterialTheme.typography.headlineSmall)
+        Text(if (f.id.isBlank()) "Nuevo evento" else "Editar evento", style = MaterialTheme.typography.headlineSmall)
         CampoTexto(f.nombre, { v -> cambiar { it.copy(nombre = v) } }, "Nombre", f.errores.nombre, habilitado = !accion.cargando)
         Selector("Disciplina", f.disciplina, listOf("Fútbol", "Atletismo", "Básquetbol", "Vóleibol", "Tenis", "Rugby", "Otra"), { v -> cambiar { it.copy(disciplina = v) } }, !accion.cargando)
         CampoFecha(f.fecha, { v -> cambiar { it.copy(fecha = v) } }, f.errores.fecha, !accion.cargando)
@@ -34,6 +34,6 @@ fun CrearEventoScreen(f: EventoFormulario, datos: DatosApp, accion: AccionUiStat
         MensajeError(f.errores.instalaciones)
         Text("Se bloquearán todas las instalaciones seleccionadas durante el intervalo del evento. No puede haber reservas o eventos superpuestos.")
         MensajeError(accion.error)
-        BotonPersonalizado("Crear evento", guardar, cargando = accion.cargando)
+        BotonPersonalizado(if (f.id.isBlank()) "Crear evento" else "Guardar cambios", guardar, cargando = accion.cargando)
     }
 }

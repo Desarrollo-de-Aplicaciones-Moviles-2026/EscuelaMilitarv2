@@ -1,0 +1,31 @@
+**/.gradle/
+**/.kotlin/
+**/build/
+**/local.properties
+**/.env
+**/.env.*
+!**/.env.example
+**/*.jks
+**/*.keystore
+**/.idea/
+**/*.iml
+**/*signing*.properties
+**/keystore.properties
+**/*.apk
+**/*.aab
+# Material personal de estudio y archivos privados ajenos a la entrega técnica.
+output/
+material-estudio/
+privado-firma/
+**/Guia_conceptual_*
+**/Guia_estudio_*
+**/Banco_50_preguntas_*
+# La entrega pública utiliza documentación consolidada; las notas de trabajo
+# y recorridos históricos nuevos se conservan solamente en este computador.
+EscuelaMilitarCorregida/documentacion/*
+!EscuelaMilitarCorregida/documentacion/MANUAL_TECNICO.md
+!EscuelaMilitarCorregida/documentacion/PRUEBAS.md
+!EscuelaMilitarCorregida/documentacion/VERIFICACION.md
+!EscuelaMilitarCorregida/documentacion/COBERTURA_LOGICA.md
+!EscuelaMilitarCorregida/documentacion/FIRMA_APK.md
+!EscuelaMilitarCorregida/documentacion/evidencias/

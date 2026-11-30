@@ -28,7 +28,7 @@ fun ConfirmarReservaScreen(f: ReservaFormulario, cancha: CanchaModel?, politica:
             Text("Esta solicitud consume 1 token. Te quedarán ${(disponibles - 1).coerceAtLeast(0)} de ${politica.tokensSemana} esta semana.")
         }
         Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.medium) {
-            Text(if (politica.requiereAprobacion) "La administración revisará tu solicitud. El bloque quedará apartado hasta su aprobación o rechazo." else "La reserva se confirmará al enviar la solicitud.", Modifier.padding(16.dp))
+            Text(if (politica.requiereAprobacion) "La administración elegirá entre las solicitudes de este horario. Solo una podrá confirmarse; las demás se rechazarán y recuperarán su token." else "La reserva se confirmará al enviar la solicitud.", Modifier.padding(16.dp))
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Checkbox(checked = f.aceptaNormas, onCheckedChange = { valor -> cambiar { it.copy(aceptaNormas = valor) } }, enabled = !accion.cargando)

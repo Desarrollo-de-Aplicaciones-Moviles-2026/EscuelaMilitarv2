@@ -6,7 +6,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.*
@@ -19,15 +18,17 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.aplicacinejercito.model.LoginUiState
+import com.example.aplicacinejercito.BuildConfig
 import com.example.aplicacinejercito.ui.components.*
 
 @Composable
-fun LoginScreen(estado: LoginUiState, cambiarCorreo: (String) -> Unit, cambiarClave: (String) -> Unit, ingresar: () -> Unit, expandida: Boolean) {
+fun LoginScreen(estado: LoginUiState, cambiarCorreo: (String) -> Unit, cambiarClave: (String) -> Unit, ingresar: () -> Unit, expandida: Boolean,
+                mostrarCuentasPrueba: Boolean = BuildConfig.DEBUG) {
     var mostrarClave by rememberSaveable { mutableStateOf(false) }
     val encabezado: @Composable () -> Unit = {
         Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.primary).padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(Icons.Default.Star, null, Modifier.size(56.dp), tint = MaterialTheme.colorScheme.secondaryContainer)
+            EmblemaInstitucional(MaterialTheme.colorScheme.secondaryContainer)
             Text("Gestión Deportiva", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onPrimary)
             Text("Escuela Militar · Reserva de instalaciones", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimary)
         }
@@ -45,9 +46,17 @@ fun LoginScreen(estado: LoginUiState, cambiarCorreo: (String) -> Unit, cambiarCl
                 } })
             MensajeError(estado.error)
             BotonPersonalizado("Ingresar", ingresar, cargando = estado.cargando)
-            Text("Demostración local para el curso", style = MaterialTheme.typography.titleSmall)
-            Text("Usuario: m.leiva@escuelamilitar.cl\nAdministración: admin@escuelamilitar.cl\nContraseña para ambas cuentas: Clave123", style = MaterialTheme.typography.bodySmall)
-            Text("Los datos se guardan en este dispositivo. Las cuentas de prueba también incluyen tenientes y cabos.", style = MaterialTheme.typography.bodySmall)
+            if (mostrarCuentasPrueba) {
+                Text("Cuentas de prueba", style = MaterialTheme.typography.titleSmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = {
+                        cambiarCorreo("m.leiva@escuelamilitar.cl"); cambiarClave("Clave123")
+                    }, enabled = !estado.cargando, modifier = Modifier.weight(1f)) { Text("Rellenar cadete") }
+                    OutlinedButton(onClick = {
+                        cambiarCorreo("admin@escuelamilitar.cl"); cambiarClave("Clave123")
+                    }, enabled = !estado.cargando, modifier = Modifier.weight(1f)) { Text("Rellenar admin") }
+                }
+            }
         }
     }
     Surface(Modifier.fillMaxSize()) {

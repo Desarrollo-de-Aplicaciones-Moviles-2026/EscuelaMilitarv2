@@ -34,18 +34,21 @@ class RepositorioInstrumentedTest {
     }
     private fun formulario() = ReservaFormulario("tenis", fecha = "2026-10-29", horaInicio = 11, aceptaNormas = true)
 
-    @Test fun dosSolicitudesSimultaneasNoDuplicanBloque() = runTest {
+    @Test fun dosSolicitudesSimultaneasDejanUnaSolaConfirmadaAlResolver() = runTest {
         repository.inicializar()
         val resultados = listOf("ml", "cp").map { id -> async { runCatching { repository.solicitarReserva(id, formulario()) } } }.awaitAll()
-        assertEquals(1, resultados.count { it.isSuccess })
+        assertEquals(2, resultados.count { it.isSuccess })
+        val ids = resultados.map { it.getOrThrow() }
+        repository.resolverSolicitud("admin", ids.first(), true)
+        assertEquals(EstadoReserva.RECHAZADA, db.dao().reserva(ids.last())?.estado)
         assertEquals(1, db.dao().reservas().count { it.canchaId == "tenis" && it.horaInicio == 11 && it.ocupaHorario })
     }
     @Test fun cancelarAsignaEsperaYPreservaPoliticaDeAprobacion() = runTest {
         repository.inicializar()
         val id = repository.solicitarReserva("ml", formulario())
+        repository.resolverSolicitud("admin", id, true)
         repository.alternarEspera("cp", formulario())
         repository.alternarEspera("vs", formulario())
-        repository.resolverSolicitud("admin", id, true)
         repository.cancelarReserva("ml", id)
         val reservas = db.dao().reservas()
         assertEquals(EstadoReserva.CANCELADA, reservas.first { it.id == id }.estado)

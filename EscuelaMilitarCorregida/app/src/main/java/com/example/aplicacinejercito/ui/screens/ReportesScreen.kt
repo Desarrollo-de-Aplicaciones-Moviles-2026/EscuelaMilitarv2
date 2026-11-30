@@ -24,7 +24,7 @@ fun ReportesScreen(datos: DatosApp, filtro: ReporteFiltros, cambiar: ((ReporteFi
     val rango = filtro.rango(hoy)
     val reservas = filtro.filtrar(datos.reservas, hoy)
     val colores = listOf(MaterialTheme.colorScheme.secondary, MaterialTheme.colorScheme.tertiary,
-        MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.onSurfaceVariant)
+        MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.onSurfaceVariant, MaterialTheme.colorScheme.outline)
     Pagina {
         TarjetaContenido {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {

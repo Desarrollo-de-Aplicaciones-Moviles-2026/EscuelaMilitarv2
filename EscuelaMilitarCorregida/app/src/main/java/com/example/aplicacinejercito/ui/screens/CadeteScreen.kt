@@ -13,12 +13,12 @@ import com.example.aplicacinejercito.ui.components.*
 
 @Composable
 fun CadeteScreen(estado: AppUiState, nuevaReserva: () -> Unit, verReserva: (String) -> Unit, competencias: () -> Unit,
-                 verEvento: (String) -> Unit, misReservas: () -> Unit) {
+                 verEvento: (String) -> Unit, misReservas: () -> Unit, clima: ClimaUiState? = null, actualizarClima: () -> Unit = {}) {
     val usuario = estado.usuario ?: return
     val politica = estado.datos.politicas.firstOrNull { it.grado == usuario.grado } ?: return
     val usados = ReglasReserva.tokensUsados(estado.datos.reservas, usuario.id, Fechas.hoy())
     val disponibles = (politica.tokensSemana - usados).coerceAtLeast(0)
-    val proxima = estado.datos.reservas.filter { it.usuarioId == usuario.id && it.ocupaHorario && Fechas.futuro(it.fecha, it.horaInicio) }.minWithOrNull(compareBy({ it.fecha }, { it.horaInicio }))
+    val proxima = estado.datos.reservas.filter { it.usuarioId == usuario.id && it.activa && Fechas.futuro(it.fecha, it.horaInicio) }.minWithOrNull(compareBy({ it.fecha }, { it.horaInicio }))
     val eventos = estado.datos.eventos.filter { it.activo && Fechas.futuro(it.fecha, it.horaInicio) }.sortedWith(compareBy({ it.fecha }, { it.horaInicio })).take(3)
     Pagina {
         TarjetaContenido {
@@ -32,6 +32,7 @@ fun CadeteScreen(estado: AppUiState, nuevaReserva: () -> Unit, verReserva: (Stri
             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary, contentColor = MaterialTheme.colorScheme.onSecondary)) {
             Icon(Icons.Default.AddCircleOutline, null); Spacer(Modifier.width(8.dp)); Text("Nueva reserva")
         }
+        clima?.let { TarjetaClima(it, actualizarClima) }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("PRÓXIMA RESERVA", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
             TextButton(onClick = misReservas) { Text("Ver todas", style = MaterialTheme.typography.labelMedium) }

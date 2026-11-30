@@ -1,86 +1,53 @@
 package com.example.aplicacinejercito.viewmodel
 
-import com.example.aplicacinejercito.model.MotivoRechazo
 import com.example.aplicacinejercito.repository.DeportesRepository
+import com.example.aplicacinejercito.repository.ReglaNegocioException
 import io.kotest.core.spec.style.FunSpec
-import io.kotest.matchers.nulls.shouldBeNull
-import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
-import io.mockk.clearMocks
-import io.mockk.coVerify
-import io.mockk.mockk
+import io.mockk.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.test.*
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AdminViewModelTest : FunSpec({
-    val repositorio = mockk<DeportesRepository>(relaxed = true)
+    val repo = mockk<DeportesRepository>(relaxed = true)
     lateinit var vm: AdminViewModel
-
-    beforeTest {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
-        clearMocks(repositorio)
-        vm = AdminViewModel(repositorio)
-    }
+    beforeTest { Dispatchers.setMain(UnconfinedTestDispatcher()); clearMocks(repo); vm = AdminViewModel(repo) }
     afterTest { Dispatchers.resetMain() }
 
-    test("abrir el rechazo sin solicitudes seleccionadas no muestra el menú") {
-        vm.abrirRechazo()
-        vm.estado.value.solicitudes.rechazo.shouldBeNull()
+    test("rechazar sin seleccion no envia una operacion") {
+        vm.rechazarSeleccionadas("admin")
+        coVerify(exactly = 0) { repo.resolverSolicitudes(any(), any(), any()) }
     }
-
-    test("abrir el rechazo con solicitudes seleccionadas muestra el menú con mantenimiento marcado") {
-        vm.cambiarSolicitudes { it.copy(seleccionadas = setOf("r1")) }
-        vm.abrirRechazo()
-        vm.estado.value.solicitudes.rechazo.shouldNotBeNull().motivo shouldBe MotivoRechazo.MANTENIMIENTO
+    test("rechazar es directo y envia un unico lote sin formulario") {
+        val ids = setOf("r1", "r2")
+        coEvery { repo.resolverSolicitudes("admin", ids, false) } returns 2
+        vm.cambiarSolicitudes { it.copy(seleccionadas = ids) }
+        vm.rechazarSeleccionadas("admin")
+        coVerify(exactly = 1) { repo.resolverSolicitudes("admin", ids, false) }
+        vm.estado.value.accion.mensaje shouldBe "Solicitudes rechazadas: 2."
+        vm.estado.value.solicitudes.seleccionadas shouldBe emptySet()
     }
-
-    test("motivo Otro vacío muestra error y no envía el rechazo") {
-        vm.cambiarSolicitudes { it.copy(seleccionadas = setOf("r1")) }
-        vm.abrirRechazo()
-        vm.cambiarRechazo { it.copy(motivo = MotivoRechazo.OTRO, otro = "   ") }
-        vm.confirmarRechazo("admin")
-
-        vm.estado.value.solicitudes.rechazo?.error shouldBe "Escribe el motivo del rechazo."
-        coVerify(exactly = 0) { repositorio.resolverSolicitud(any(), any(), any(), any()) }
-    }
-
-    test("confirmar el rechazo envía cada solicitud con el texto del motivo y cierra el menú") {
-        vm.cambiarSolicitudes { it.copy(seleccionadas = setOf("r1", "r2")) }
-        vm.abrirRechazo()
-        vm.cambiarRechazo { it.copy(motivo = MotivoRechazo.CUPO) }
-        vm.confirmarRechazo("admin")
-
-        coVerify(exactly = 1) { repositorio.resolverSolicitud("admin", "r1", false, "Cupo de la instalación completo") }
-        coVerify(exactly = 1) { repositorio.resolverSolicitud("admin", "r2", false, "Cupo de la instalación completo") }
-        vm.estado.value.solicitudes.rechazo.shouldBeNull()
-    }
-
-    test("confirmar el rechazo con Otro usa el texto escrito, sin espacios sobrantes") {
-        vm.cambiarSolicitudes { it.copy(seleccionadas = setOf("r1")) }
-        vm.abrirRechazo()
-        vm.cambiarRechazo { it.copy(motivo = MotivoRechazo.OTRO, otro = "  Revista de tropas  ") }
-        vm.confirmarRechazo("admin")
-
-        coVerify(exactly = 1) { repositorio.resolverSolicitud("admin", "r1", false, "Revista de tropas") }
-    }
-
-    test("aprobar las seleccionadas envía aprobación sin motivo") {
+    test("aprobar envia un solo lote y espera el numero confirmado por Spring") {
+        coEvery { repo.resolverSolicitudes("admin", setOf("r1"), true) } returns 1
         vm.cambiarSolicitudes { it.copy(seleccionadas = setOf("r1")) }
         vm.aprobarSeleccionadas("admin")
-
-        coVerify(exactly = 1) { repositorio.resolverSolicitud("admin", "r1", true, null) }
+        coVerify(exactly = 1) { repo.resolverSolicitudes("admin", setOf("r1"), true) }
+        vm.estado.value.accion.mensaje shouldBe "Solicitudes aprobadas: 1."
     }
-
-    test("cerrar el rechazo oculta el menú sin enviar nada") {
-        vm.cambiarSolicitudes { it.copy(seleccionadas = setOf("r1")) }
-        vm.abrirRechazo()
-        vm.cerrarRechazo()
-
-        vm.estado.value.solicitudes.rechazo.shouldBeNull()
-        coVerify(exactly = 0) { repositorio.resolverSolicitud(any(), any(), any(), any()) }
+    test("un conflicto conserva la seleccion y muestra el mensaje para corregirla") {
+        val ids = setOf("r1", "r2")
+        coEvery { repo.resolverSolicitudes("admin", ids, true) } throws ReglaNegocioException("Hay solicitudes del mismo bloque.")
+        vm.cambiarSolicitudes { it.copy(seleccionadas = ids) }
+        vm.aprobarSeleccionadas("admin")
+        vm.estado.value.solicitudes.seleccionadas shouldBe ids
+        vm.estado.value.accion.error shouldBe "Hay solicitudes del mismo bloque."
+    }
+    test("limpiar informa cuantas solicitudes archivo el servidor") {
+        coEvery { repo.archivarExpiradas("admin") } returns 3
+        vm.limpiarExpiradas("admin")
+        vm.estado.value.accion.mensaje shouldBe "Solicitudes expiradas archivadas: 3."
+        coVerify(exactly = 1) { repo.archivarExpiradas("admin") }
     }
 })

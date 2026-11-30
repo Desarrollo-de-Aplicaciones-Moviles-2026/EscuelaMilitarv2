@@ -18,7 +18,7 @@ fun AyudaScreen(politicas: List<PoliticaModel>) {
         Text("Las reservas son bloques exclusivos de una hora. La administración puede exigir aprobación por grado.")
         politicas.forEach { Text("${it.grado.etiqueta}: ${it.tokensSemana} tokens semanales y ${it.anticipacionDias} días de anticipación.") }
         TituloSeccion("Tokens")
-        Text("Cada solicitud pendiente o confirmada usa un token de la semana en que se realiza. Las cancelaciones y rechazos liberan ese token. Cada lunes comienza un nuevo cupo semanal. Cambiar de semana no elimina tus reservas futuras.")
+        Text("Cada solicitud pendiente o confirmada usa un token de la semana en que se realiza. Las cancelaciones, rechazos y expiraciones liberan ese token. Puede haber varias solicitudes pendientes para un horario: la administración confirma una y las demás se rechazan automáticamente. Cada lunes comienza un nuevo cupo semanal.")
         TituloSeccion("Lista de espera")
         Text("Se ofrece cuando otra reserva ocupa el bloque. Al liberarse, se revisa la lista por orden de llegada. Si una cuenta ya no cumple las reglas, recibe un notificacion y se revisa la siguiente. La asignación puede quedar pendiente de aprobación.")
         TituloSeccion("Competencias")

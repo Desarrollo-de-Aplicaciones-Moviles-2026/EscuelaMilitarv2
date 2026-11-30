@@ -1,16 +1,21 @@
 package com.example.aplicacinejercito.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.example.aplicacinejercito.model.*
 import com.example.aplicacinejercito.ui.components.*
 import java.time.Instant
 
 @Composable
-fun AdminScreen(estado: AppUiState, solicitudes: () -> Unit, instalaciones: () -> Unit, verReserva: (String) -> Unit) {
+fun AdminScreen(estado: AppUiState, solicitudes: () -> Unit, instalaciones: () -> Unit, verReserva: (String) -> Unit,
+                clima: ClimaUiState? = null, actualizarClima: () -> Unit = {}) {
     val ahora = Instant.ofEpochMilli(estado.ahora).atZone(Fechas.zona)
     val fecha = ahora.toLocalDate().toString()
     val activas = estado.datos.canchas.filter { it.activa }
@@ -25,16 +30,25 @@ fun AdminScreen(estado: AppUiState, solicitudes: () -> Unit, instalaciones: () -
     Pagina {
         Text("Administración", style = MaterialTheme.typography.headlineMedium)
         Text("${Fechas.etiqueta(fecha)} · Estado actual de las instalaciones")
-        listOf("Disponibles ahora" to disponibles, "Ocupadas ahora" to ocupadas,
+        val colores = listOf(Color(0xFF669B7A), Color(0xFFBF7775), Color(0xFFC1A252), Color(0xFF8A91A0))
+        listOf("Disponibles" to disponibles, "Ocupadas" to ocupadas,
             "En mantenimiento" to activas.count { it.estado == EstadoCancha.MANTENIMIENTO },
             "No disponibles" to activas.count { it.estado == EstadoCancha.NO_DISPONIBLE }).chunked(2).forEach { fila ->
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 fila.forEach { (titulo, numero) -> OutlinedCard(onClick = instalaciones, modifier = Modifier.weight(1f)) {
-                    Column(Modifier.padding(16.dp)) { Text(numero.toString(), style = MaterialTheme.typography.headlineMedium); Text(titulo) }
+                    val indice = listOf("Disponibles", "Ocupadas", "En mantenimiento", "No disponibles").indexOf(titulo)
+                    Column(Modifier.padding(16.dp)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text(numero.toString(), Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
+                            Box(Modifier.size(10.dp).background(colores[indice], CircleShape))
+                        }
+                        Text(titulo)
+                    }
                 } }
             }
         }
         BotonPersonalizado("Solicitudes por revisar ($pendientes)", solicitudes)
+        clima?.let { TarjetaClima(it, actualizarClima) }
         TituloSeccion("Actividades de hoy")
         val deHoy = estado.datos.reservas.filter { it.fecha == fecha && it.ocupaHorario }
         if (deHoy.isEmpty()) Text("No hay reservas activas para hoy.")

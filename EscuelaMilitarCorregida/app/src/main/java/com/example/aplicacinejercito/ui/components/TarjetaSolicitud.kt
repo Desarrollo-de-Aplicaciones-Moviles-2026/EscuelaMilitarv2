@@ -16,7 +16,7 @@ import com.example.aplicacinejercito.model.*
 
 // Tocar la tarjeta o su checklist cambia la selección; las procesadas no responden.
 @Composable
-fun TarjetaSolicitud(reserva: ReservaModel, datos: DatosApp, seleccionable: Boolean, seleccionada: Boolean,
+fun TarjetaSolicitud(reserva: ReservaModel, datos: DatosApp, seleccionable: Boolean, seleccionada: Boolean, mostrarEstado: Boolean = true,
                      alSeleccionar: () -> Unit) {
     val titular = datos.usuarios.firstOrNull { it.id == reserva.usuarioId }
     val fondo = if (seleccionada) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
@@ -39,7 +39,7 @@ fun TarjetaSolicitud(reserva: ReservaModel, datos: DatosApp, seleccionable: Bool
                         style = MaterialTheme.typography.bodySmall)
                 }
             }
-            EtiquetaEstado(reserva.estado.etiqueta, conPunto = true)
+            if (mostrarEstado) EtiquetaEstado(reserva.estado.etiqueta, conPunto = true)
         }
     }
 }

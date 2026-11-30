@@ -32,10 +32,10 @@ class PersistenciaTest {
     private inline fun <R> AppDatabase.usar(bloque: (AppDatabase) -> R): R = try { bloque(this) } finally { close() }
     private fun nueva() = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
 
-    private fun abrirVersionUno(nombre: String): SupportSQLiteOpenHelper {
-        val esquema = JSONObject(javaClass.getResourceAsStream("/esquema_v1.json")!!.bufferedReader().use { it.readText() }).getJSONObject("database")
+    private fun abrirVersionUno(nombre: String, version: Int = 1): SupportSQLiteOpenHelper {
+        val esquema = JSONObject(javaClass.getResourceAsStream("/esquema_v$version.json")!!.bufferedReader().use { it.readText() }).getJSONObject("database")
         return FrameworkSQLiteOpenHelperFactory().create(SupportSQLiteOpenHelper.Configuration.builder(context).name(nombre)
-            .callback(object : SupportSQLiteOpenHelper.Callback(1) {
+            .callback(object : SupportSQLiteOpenHelper.Callback(version) {
                 override fun onCreate(db: SupportSQLiteDatabase) {
                     val entidades = esquema.getJSONArray("entities")
                     for (i in 0 until entidades.length()) {
@@ -48,16 +48,51 @@ class PersistenciaTest {
                 override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
             }).build())
     }
+    @Test fun migrarVersionDosConservaReservasYAgregaArchivoSinBorrarDatos() = runBlocking {
+        val nombre = "migracion-dos-${UUID.randomUUID()}.db"
+        abrirVersionUno(nombre, 2).let { helper ->
+            helper.writableDatabase.execSQL("INSERT INTO reservas VALUES ('previa', 'ml', 'tenis', '2099-10-29', 11, 'CONFIRMADA', '2099-10-26')")
+            helper.close()
+        }
+        try {
+            Room.databaseBuilder(context, AppDatabase::class.java, nombre).addMigrations(Migraciones.MIGRACION_2_3, Migraciones.MIGRACION_3_4).build().usar { db ->
+                val reserva = db.dao().reserva("previa")!!
+                assertEquals(EstadoReserva.CONFIRMADA, reserva.estado)
+                assertFalse(reserva.archivada)
+                db.dao().guardarReserva(reserva.copy(archivada = true))
+                assertTrue(db.dao().reserva("previa")!!.archivada)
+            }
+        } finally { context.deleteDatabase(nombre) }
+    }
     @Test fun migrarBaseAntiguaVaciaPermiteInicializarElCatalogoCompleto() = runBlocking {
         val nombre = "migracion-vacia-${UUID.randomUUID()}.db"
         abrirVersionUno(nombre).let { it.writableDatabase; it.close() }
         try {
-            Room.databaseBuilder(context, AppDatabase::class.java, nombre).addMigrations(Migraciones.MIGRACION_1_2).build().usar { db ->
+            Room.databaseBuilder(context, AppDatabase::class.java, nombre).addMigrations(Migraciones.MIGRACION_1_2, Migraciones.MIGRACION_2_3, Migraciones.MIGRACION_3_4).build().usar { db ->
                 val repo = DeportesRepository(db, clock)
                 repo.inicializar()
                 val datos = repo.observarDatos().first()
                 assertEquals(20, datos.canchas.size)
                 assertEquals(34, datos.usuarios.size)
+            }
+        } finally { context.deleteDatabase(nombre) }
+    }
+    @Test fun migrarTresACuatroConservaDatosYPermiteVariosCorreosOcultos() = runBlocking {
+        val nombre = "migracion-tres-${UUID.randomUUID()}.db"
+        abrirVersionUno(nombre, 3).let { helper ->
+            val db = helper.writableDatabase
+            db.execSQL("INSERT INTO usuarios VALUES ('ml','Martín Leiva','m.leiva@escuelamilitar.cl','CADETE','Bravo','USUARIO',1)")
+            db.execSQL("INSERT INTO usuarios VALUES ('t','Tomás','','CADETE','Charlie','USUARIO',1)")
+            db.execSQL("INSERT INTO reservas VALUES ('previa','ml','tenis','2099-10-29',11,'PENDIENTE','2099-10-26',0)")
+            helper.close()
+        }
+        try {
+            Room.databaseBuilder(context, AppDatabase::class.java, nombre).addMigrations(Migraciones.MIGRACION_3_4).build().usar { db ->
+                assertEquals(EstadoReserva.PENDIENTE, db.dao().reserva("previa")?.estado)
+                assertEquals("m.leiva@escuelamilitar.cl", db.dao().usuario("ml")?.correo)
+                db.dao().guardarUsuarios(listOf(UsuarioModel("d", "Diego", "", compania = "Bravo"), UsuarioModel("v", "Valentina", "", compania = "Alfa")))
+                assertEquals(setOf("ml", "t", "d", "v"), db.dao().usuarios().map { it.id }.toSet())
+                assertEquals(3, db.dao().usuarios().count { it.correo.isBlank() })
             }
         } finally { context.deleteDatabase(nombre) }
     }
@@ -71,32 +106,38 @@ class PersistenciaTest {
             assertTrue(datos.eventos.all { it.horaFin <= 18 })
         }
     }
-    @Test fun dosSolicitudesConcurrentesNoDuplicanBloque() = runBlocking {
+    @Test fun dosSolicitudesConcurrentesPermitenElegirUnaSolaConfirmada() = runBlocking {
         nueva().usar { db ->
             val repo = DeportesRepository(db, clock); repo.inicializar()
             val resultados = listOf("ml", "cp").map { id -> async { runCatching { repo.solicitarReserva(id, f()) } } }.awaitAll()
-            assertEquals(1, resultados.count { it.isSuccess })
+            assertEquals(2, resultados.count { it.isSuccess })
+            val ids = resultados.map { it.getOrThrow() }
+            repo.resolverSolicitud("admin", ids.first(), true)
+            assertEquals(EstadoReserva.RECHAZADA, db.dao().reserva(ids.last())?.estado)
             assertEquals(1, db.dao().reservas().count { it.canchaId == "tenis" && it.horaInicio == 11 && it.ocupaHorario })
         }
     }
-    @Test fun pendienteNoSeCancelaYSeRechazaSinMotivoLiberandoElToken() = runBlocking {
+    @Test fun pendienteSeCancelaPorSuTitularYLiberaElTokenSinBorrarHistorial() = runBlocking {
         nueva().usar { db ->
             val repo = DeportesRepository(db, clock); repo.inicializar()
             val id = repo.solicitarReserva("ml", f())
-            assertTrue(runCatching { repo.cancelarReserva("admin", id) }.isFailure)
-            assertTrue(runCatching { repo.cancelarReserva("ml", id) }.isFailure)
+            assertTrue(runCatching { repo.cancelarReserva("vs", id) }.isFailure)
             assertTrue(runCatching { repo.resolverSolicitud("ml", id, true) }.isFailure)
-            repo.resolverSolicitud("admin", id, false)
-            assertEquals(EstadoReserva.RECHAZADA, db.dao().reserva(id)?.estado)
+            repo.cancelarReserva("ml", id)
+            assertEquals(EstadoReserva.CANCELADA, db.dao().reserva(id)?.estado)
+            assertTrue(runCatching { repo.cancelarReserva("ml", id) }.isFailure)
+            assertTrue(runCatching { repo.resolverSolicitud("admin", id, true) }.isFailure)
             assertEquals(0, ReglasReserva.tokensUsados(db.dao().reservas(), "ml", Fechas.hoy(clock)))
+            assertNotNull(repo.solicitarReserva("ml", f()))
         }
     }
     @Test fun cancelarConfirmadaPromueveListaDeEsperaEnOrden() = runBlocking {
         nueva().usar { db ->
             val repo = DeportesRepository(db, clock); repo.inicializar()
             val id = repo.solicitarReserva("ml", f())
+            repo.resolverSolicitud("admin", id, true)
             repo.alternarEspera("cp", f()); repo.alternarEspera("vs", f())
-            repo.resolverSolicitud("admin", id, true); repo.cancelarReserva("ml", id)
+            repo.cancelarReserva("ml", id)
             assertEquals(EstadoReserva.CANCELADA, db.dao().reserva(id)?.estado)
             assertTrue(db.dao().reservas().any { it.usuarioId == "cp" && it.canchaId == "tenis" && it.horaInicio == 11 && it.estado == EstadoReserva.PENDIENTE })
             assertEquals("vs", db.dao().espera("tenis", "2026-10-29", 11).single().usuarioId)
@@ -147,7 +188,7 @@ class PersistenciaTest {
         antigua.execSQL("INSERT INTO avisos VALUES ('n','ml','Solicitud rechazada','motivo antiguo',1)")
         helper.close()
         try {
-            Room.databaseBuilder(context, AppDatabase::class.java, nombre).addMigrations(Migraciones.MIGRACION_1_2).build().usar { db ->
+            Room.databaseBuilder(context, AppDatabase::class.java, nombre).addMigrations(Migraciones.MIGRACION_1_2, Migraciones.MIGRACION_2_3, Migraciones.MIGRACION_3_4).build().usar { db ->
                 val espacios = db.dao().observarCanchas().first()
                 assertEquals(20, espacios.count { it.activa })
                 assertEquals(6, espacios.count { it.tipo == "Cancha de tenis" })

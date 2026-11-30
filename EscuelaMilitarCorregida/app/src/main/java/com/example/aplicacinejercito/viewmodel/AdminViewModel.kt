@@ -26,7 +26,13 @@ class AdminViewModel(private val repository: DeportesRepository) : ViewModel() {
         _estado.update { it.copy(cancha = f.copy(errores = errores)) }
         if (errores == CanchaErrores()) ejecutar { repository.guardarCancha(adminId, f); _estado.update { it.copy(guardado = true) }; "Instalación guardada." }
     }
-    fun prepararEvento() { _estado.update { it.copy(evento = EventoFormulario(fecha = Fechas.hoy().plusDays(1).toString()), guardado = false, accion = AccionUiState()) } }
+    fun prepararEvento(e: EventoModel? = null, canchas: Set<String> = emptySet()) {
+        _estado.update { it.copy(evento = e?.let {
+            EventoFormulario(id = it.id, nombre = it.nombre, disciplina = it.disciplina, fecha = it.fecha,
+                inicio = it.horaInicio.toString(), fin = it.horaFin.toString(), cupos = it.cupoEquipos.toString(),
+                minimo = it.minimoIntegrantes.toString(), descripcion = it.descripcion, canchas = canchas)
+        } ?: EventoFormulario(fecha = Fechas.hoy().plusDays(1).toString()), guardado = false, accion = AccionUiState()) }
+    }
     fun actualizarEvento(cambio: (EventoFormulario) -> EventoFormulario) {
         if (!_estado.value.accion.cargando) _estado.update { it.copy(evento = cambio(it.evento).copy(errores = EventoErrores()), accion = AccionUiState()) }
     }
@@ -34,7 +40,11 @@ class AdminViewModel(private val repository: DeportesRepository) : ViewModel() {
         val f = _estado.value.evento
         val errores = ValidadorEvento.validar(f, Fechas.hoy())
         _estado.update { it.copy(evento = f.copy(errores = errores)) }
-        if (errores == EventoErrores()) ejecutar { repository.crearEvento(adminId, f); _estado.update { it.copy(guardado = true) }; "Evento creado." }
+        if (errores == EventoErrores()) ejecutar {
+            if (f.id.isBlank()) repository.crearEvento(adminId, f) else repository.actualizarEvento(adminId, f)
+            _estado.update { it.copy(guardado = true) }
+            if (f.id.isBlank()) "Evento creado." else "Evento actualizado."
+        }
     }
     fun consumirGuardado() { _estado.update { it.copy(guardado = false) } }
     fun prepararPoliticas(politicas: List<PoliticaModel>) { _estado.update { it.copy(politicas = politicas, accion = AccionUiState()) } }
@@ -69,40 +79,19 @@ class AdminViewModel(private val repository: DeportesRepository) : ViewModel() {
     }
     fun cambiarReporte(cambio: (ReporteFiltros) -> ReporteFiltros) { _estado.update { it.copy(reporte = cambio(it.reporte)) } }
     fun cambiarSolicitudes(cambio: (SolicitudesUiState) -> SolicitudesUiState) { _estado.update { it.copy(solicitudes = cambio(it.solicitudes)) } }
-    fun aprobarSeleccionadas(adminId: String) = resolverLote(adminId, aprobar = true, motivo = null)
-    fun abrirRechazo() {
-        if (_estado.value.solicitudes.seleccionadas.isEmpty()) return
-        _estado.update { it.copy(solicitudes = it.solicitudes.copy(rechazo = RechazoFormulario())) }
+    fun aprobarSeleccionadas(adminId: String) = resolverLote(adminId, aprobar = true)
+    fun rechazarSeleccionadas(adminId: String) = resolverLote(adminId, aprobar = false)
+    fun limpiarExpiradas(adminId: String) = ejecutar {
+        val cantidad = repository.archivarExpiradas(adminId)
+        "Solicitudes expiradas archivadas: $cantidad."
     }
-    fun cambiarRechazo(cambio: (RechazoFormulario) -> RechazoFormulario) {
-        _estado.update { it.copy(solicitudes = it.solicitudes.copy(rechazo = it.solicitudes.rechazo?.let { f -> cambio(f).copy(error = null) })) }
-    }
-    fun cerrarRechazo() { _estado.update { it.copy(solicitudes = it.solicitudes.copy(rechazo = null)) } }
-    fun confirmarRechazo(adminId: String) {
-        val f = _estado.value.solicitudes.rechazo ?: return
-        if (_estado.value.accion.cargando) return
-        val error = SolicitudesModel.errorRechazo(f)
-        if (error != null) {
-            _estado.update { it.copy(solicitudes = it.solicitudes.copy(rechazo = f.copy(error = error))) }
-            return
-        }
-        _estado.update { it.copy(solicitudes = it.solicitudes.copy(rechazo = null)) }
-        resolverLote(adminId, aprobar = false, motivo = SolicitudesModel.textoMotivo(f))
-    }
-    private fun resolverLote(adminId: String, aprobar: Boolean, motivo: String?) {
-        val ids = _estado.value.solicitudes.seleccionadas.toList()
+    private fun resolverLote(adminId: String, aprobar: Boolean) {
+        val ids = _estado.value.solicitudes.seleccionadas
         if (ids.isEmpty()) return
         ejecutar {
-            var procesadas = 0
-            var fallidas = 0
-            ids.forEach { id ->
-                try { repository.resolverSolicitud(adminId, id, aprobar, motivo); procesadas++ }
-                catch (e: CancellationException) { throw e }
-                catch (e: Exception) { fallidas++ }
-            }
+            val procesadas = repository.resolverSolicitudes(adminId, ids, aprobar)
             _estado.update { it.copy(solicitudes = it.solicitudes.copy(seleccionadas = emptySet())) }
-            if (fallidas == 0) "Solicitudes procesadas: $procesadas."
-            else "Procesadas: $procesadas. No se pudieron procesar: $fallidas."
+            if (aprobar) "Solicitudes aprobadas: $procesadas." else "Solicitudes rechazadas: $procesadas."
         }
     }
     fun archivarCancha(adminId: String, id: String, archivar: Boolean) = ejecutar { repository.archivarCancha(adminId, id, archivar); if (archivar) "Instalación archivada." else "Instalación restaurada." }
@@ -114,6 +103,11 @@ class AdminViewModel(private val repository: DeportesRepository) : ViewModel() {
     fun guardarPoliticas(adminId: String, politicas: List<PoliticaModel>) = ejecutar { repository.guardarPoliticas(adminId, politicas); "Políticas guardadas." }
     fun cambiarEstadoUsuario(adminId: String, id: String, activo: Boolean) = ejecutar { repository.cambiarEstadoUsuario(adminId, id, activo); "Estado de la cuenta actualizado." }
     fun cancelarEvento(adminId: String, id: String) = ejecutar { repository.cancelarEvento(adminId, id); "Evento cancelado." }
+    fun eliminarEvento(adminId: String, id: String) = ejecutar {
+        repository.eliminarEvento(adminId, id)
+        _estado.update { it.copy(guardado = true) }
+        "Evento eliminado."
+    }
     fun retirarEquipo(adminId: String, equipo: EquipoModel) = ejecutar { repository.retirarEquipo(adminId, equipo); "Equipo retirado." }
     fun limpiarMensaje() { _estado.update { it.copy(accion = it.accion.copy(mensaje = null, error = null)) } }
     private fun ejecutar(operacion: suspend () -> String) {

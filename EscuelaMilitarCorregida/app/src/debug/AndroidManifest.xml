@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Pruebas de la API por red local o USB con adb reverse. -->
+    <application android:usesCleartextTraffic="true" />
+</manifest>

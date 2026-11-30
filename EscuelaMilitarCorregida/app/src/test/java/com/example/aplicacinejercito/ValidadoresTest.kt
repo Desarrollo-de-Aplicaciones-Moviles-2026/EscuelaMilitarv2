@@ -45,10 +45,12 @@ class ValidadoresTest {
         assertNotNull(error(formulario.copy(horaInicio = 18)))
         assertNotNull(error(c = cancha.copy(estado = EstadoCancha.MANTENIMIENTO)))
     }
-    @Test fun solicitudPendienteOcupaBloqueYCancelacionLoLibera() {
-        assertNotNull(error(reservas = listOf(reserva())))
+    @Test fun soloConfirmadasOcupanBloqueYPendientesAdmitenOtrosSolicitantes() {
+        assertNull(error(reservas = listOf(reserva())))
+        assertNotNull(error(reservas = listOf(reserva(estado = EstadoReserva.CONFIRMADA))))
         assertNull(error(reservas = listOf(reserva(estado = EstadoReserva.CANCELADA))))
         assertNull(error(reservas = listOf(reserva(estado = EstadoReserva.RECHAZADA))))
+        assertNull(error(reservas = listOf(reserva(estado = EstadoReserva.EXPIRADA))))
     }
     @Test fun usuarioNoPuedeReservarDosInstalacionesAlMismoTiempo() {
         assertNotNull(error(reservas = listOf(reserva(propietario = "ml").copy(canchaId = "pista"))))

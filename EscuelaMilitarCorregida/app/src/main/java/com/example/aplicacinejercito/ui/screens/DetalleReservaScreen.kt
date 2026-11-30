@@ -28,12 +28,17 @@ fun DetalleReservaScreen(reserva: ReservaModel?, datos: DatosApp, admin: Boolean
             BotonPersonalizado("Aprobar solicitud", aprobar, habilitado = futuro && !ocupada)
             OutlinedButton(onClick = rechazar, enabled = !ocupada, modifier = Modifier.fillMaxWidth()) { Text("Rechazar solicitud") }
         }
-        if (reserva.estado == EstadoReserva.PENDIENTE && !admin) Text("La administración está revisando tu solicitud. El bloque permanece apartado.")
+        if (reserva.estado == EstadoReserva.PENDIENTE && !admin) Text("La administración está revisando las solicitudes de este horario. Solo una podrá confirmarse.")
+        if (futuro && reserva.estado == EstadoReserva.PENDIENTE && !admin) {
+            OutlinedButton(onClick = { confirmarCancelacion = true }, enabled = !ocupada, modifier = Modifier.fillMaxWidth()) { Text("Cancelar solicitud") }
+        }
+        if (reserva.estado == EstadoReserva.EXPIRADA) Text("El horario de inicio pasó sin aprobación. La solicitud expiró y su token se liberó.")
         if (futuro && reserva.estado == EstadoReserva.CONFIRMADA) {
             if (admin) OutlinedButton(onClick = modificar, enabled = !ocupada, modifier = Modifier.fillMaxWidth()) { Text("Modificar fecha y hora") }
             OutlinedButton(onClick = { confirmarCancelacion = true }, enabled = !ocupada, modifier = Modifier.fillMaxWidth()) { Text("Cancelar reserva") }
             BotonCalendario(reserva, cancha?.nombre.orEmpty())
         }
     }
-    if (confirmarCancelacion) ConfirmarDialogo("Cancelar reserva", "Se liberará el bloque y se revisará la lista de espera.", cancelar, { confirmarCancelacion = false })
+    if (confirmarCancelacion) ConfirmarDialogo(if (reserva.estado == EstadoReserva.PENDIENTE) "Cancelar solicitud" else "Cancelar reserva",
+        "Se cancelará y recuperarás el token de la semana de solicitud.", cancelar, { confirmarCancelacion = false })
 }

@@ -4,9 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.aplicacinejercito.model.*
+import com.example.aplicacinejercito.repository.ClimaRepository
 import com.example.aplicacinejercito.repository.DeportesRepository
 import com.example.aplicacinejercito.repository.PreferenciasRepository
 import com.example.aplicacinejercito.repository.ReglaNegocioException
+import com.example.aplicacinejercito.repository.SesionInvalidaException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -24,6 +26,7 @@ internal fun mensajeError(error: Exception): String = if (error is ReglaNegocioE
 class AppViewModel(private val repository: DeportesRepository, private val preferencias: PreferenciasRepository) : ViewModel() {
     private val usuarioId = MutableStateFlow<String?>(null)
     private val ahora = MutableStateFlow(System.currentTimeMillis())
+    private val avisoConexion = MutableStateFlow<String?>(null)
     private val _estado = MutableStateFlow(AppUiState())
     val estado = _estado.asStateFlow()
     private var carga: Job? = null
@@ -37,19 +40,26 @@ class AppViewModel(private val repository: DeportesRepository, private val prefe
         _estado.update { it.copy(cargando = true, error = null) }
         carga = viewModelScope.launch {
             try {
-                // Primero se recibe lo que ya existe en la nube; solo si no hay nada se crean los datos de demostración.
-                repository.sincronizar()
                 repository.inicializar()
-                repository.sincronizar()
-                combine(repository.observarDatos(), usuarioId, preferencias.preferencias, ahora) { datos, id, prefs, tiempo ->
-                    AppUiState(cargando = false, usuario = datos.usuarios.firstOrNull { it.id == id && it.activo }, datos = datos, preferencias = prefs, ahora = tiempo)
+                combine(repository.observarDatos(), usuarioId, preferencias.preferencias, ahora, avisoConexion) { datos, id, prefs, tiempo, aviso ->
+                    AppUiState(cargando = false, usuario = datos.usuarios.firstOrNull { it.id == id && it.activo }, datos = datos, preferencias = prefs, ahora = tiempo, avisoConexion = aviso)
                 }.collect { _estado.value = it }
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) { _estado.update { it.copy(cargando = false, error = "No fue posible abrir los datos locales. Puedes reintentar.") } }
         }
     }
-    fun ingresar(usuario: UsuarioModel) { usuarioId.value = usuario.id }
-    fun cerrarSesion() { usuarioId.value = null }
+    suspend fun actualizarReservas() {
+        try { repository.sincronizar(); avisoConexion.value = null }
+        catch (e: CancellationException) { throw e }
+        catch (e: SesionInvalidaException) {
+            repository.cerrarSesion()
+            usuarioId.value = null
+            avisoConexion.value = e.message
+        }
+        catch (e: Exception) { avisoConexion.value = "No se pudo actualizar. Se muestran los últimos datos recibidos. Revisa la conexión o vuelve a iniciar sesión." }
+    }
+    fun ingresar(usuario: UsuarioModel) { avisoConexion.value = null; usuarioId.value = usuario.id }
+    fun cerrarSesion() { repository.cerrarSesion(); usuarioId.value = null; avisoConexion.value = null }
     fun cambiarTema(oscuro: Boolean) = guardarPreferencia { preferencias.cambiarTema(oscuro) }
     fun cambiarNotificaciones(activos: Boolean) {
         val id = usuarioId.value ?: return
@@ -73,10 +83,12 @@ class AppViewModel(private val repository: DeportesRepository, private val prefe
     }
 }
 
-class AppViewModelFactory(private val repository: DeportesRepository, private val preferencias: PreferenciasRepository) : ViewModelProvider.Factory {
+class AppViewModelFactory(private val repository: DeportesRepository, private val preferencias: PreferenciasRepository,
+    private val clima: ClimaRepository) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T = when (modelClass) {
         AppViewModel::class.java -> AppViewModel(repository, preferencias)
+        ClimaViewModel::class.java -> ClimaViewModel(clima)
         LoginViewModel::class.java -> LoginViewModel(repository)
         CadeteViewModel::class.java -> CadeteViewModel(repository)
         AdminViewModel::class.java -> AdminViewModel(repository)

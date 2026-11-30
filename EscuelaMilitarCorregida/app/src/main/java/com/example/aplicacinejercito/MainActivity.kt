@@ -10,6 +10,14 @@ import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSiz
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.SideEffect
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.graphics.luminance
 import androidx.core.view.WindowCompat
@@ -40,7 +48,16 @@ class MainActivity : ComponentActivity() {
                         isAppearanceLightNavigationBars = fondoNavegacion.luminance() > 0.5f
                     }
                 }
-                Surface { AppNavigation(estado, ventana.widthSizeClass, factory, app) }
+                Surface {
+                    Column(Modifier.fillMaxSize()) {
+                        estado.avisoConexion?.let { aviso ->
+                            Surface(color = MaterialTheme.colorScheme.errorContainer) {
+                                Text(aviso, Modifier.fillMaxWidth().padding(12.dp), style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                        Box(Modifier.weight(1f)) { AppNavigation(estado, ventana.widthSizeClass, factory, app) }
+                    }
+                }
             }
         }
     }
