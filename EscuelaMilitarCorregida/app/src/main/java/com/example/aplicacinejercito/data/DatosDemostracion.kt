@@ -7,9 +7,9 @@ object DatosDemostracion {
     const val CLAVE = "Clave123"
     const val ADMIN_ID = "admin"
     val politicas = listOf(
-        PoliticaModel(Grado.TENIENTE, 3, 14),
-        PoliticaModel(Grado.CABO, 2, 7),
-        PoliticaModel(Grado.CADETE, 1, 3)
+        PoliticaModel.inicial(Grado.TENIENTE),
+        PoliticaModel.inicial(Grado.CABO),
+        PoliticaModel.inicial(Grado.CADETE)
     )
     val canchas = listOf(
         CanchaModel("pista", "Pista Atlética", "Pista de atletismo", 60),

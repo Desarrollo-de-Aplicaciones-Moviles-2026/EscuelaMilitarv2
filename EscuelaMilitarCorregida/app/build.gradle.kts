@@ -17,8 +17,8 @@ android {
         applicationId = "com.example.aplicacinejercito"
         minSdk = 24
         targetSdk = 35
-        versionCode = 13
-        versionName = "1.12"
+        versionCode = 14
+        versionName = "1.13"
         val apiUrl = providers.environmentVariable("DEPORTES_API_URL").orElse("http://10.0.2.2:8081/").get().trimEnd('/') + "/"
         val uri = URI(apiUrl)
         require(uri.scheme in listOf("http", "https") && uri.host != null && uri.userInfo == null && uri.query == null && uri.fragment == null) {
@@ -54,6 +54,10 @@ android {
         }
     }
     buildTypes {
+        debug {
+            applicationIdSuffix = ".demo"
+            versionNameSuffix = "-demo"
+        }
         release {
             isMinifyEnabled = false
             signingConfig = signingConfigs.getByName("entrega")

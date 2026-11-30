@@ -60,7 +60,7 @@ fun AppNavigation(estado: AppUiState, ancho: WindowWidthSizeClass, factory: AppV
         val snackbar = remember { SnackbarHostState() }
         val esAdmin = usuario.rol == Rol.ADMIN
         val accion = if (esAdmin) adminUi.accion else usuarioUi.accion
-        val politica = estado.datos.politicas.firstOrNull { it.grado == usuario.grado } ?: PoliticaModel(usuario.grado, 1, 3)
+        val politica = estado.datos.politicas.firstOrNull { it.grado == usuario.grado } ?: PoliticaModel.inicial(usuario.grado)
         LaunchedEffect(accion.mensaje, accion.error) {
             (accion.error ?: accion.mensaje)?.let { snackbar.showSnackbar(it) }
             if (esAdmin) admin.limpiarMensaje() else cadete.limpiarMensaje()

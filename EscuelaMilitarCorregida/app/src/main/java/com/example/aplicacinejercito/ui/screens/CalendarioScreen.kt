@@ -49,14 +49,13 @@ fun CalendarioScreen(datos: DatosApp, detalle: (String) -> Unit, institucional: 
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 dias.forEachIndexed { indice, d ->
-                    val seleccionado = d == dia
                     val hoy = d == Fechas.hoy()
                     val actividad = datos.eventos.any { it.activo && it.fecha == d.toString() } || datos.reservas.any { it.ocupaHorario && it.fecha == d.toString() }
                     Surface(onClick = { fecha = d.toString(); semanal = false }, modifier = Modifier.weight(1f),
                         shape = MaterialTheme.shapes.medium,
-                        color = if (seleccionado) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                        contentColor = if (seleccionado) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                        border = if (hoy && !seleccionado) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null) {
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                        border = if (hoy) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null) {
                         Column(Modifier.padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(listOf("Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do")[indice], style = MaterialTheme.typography.labelSmall)

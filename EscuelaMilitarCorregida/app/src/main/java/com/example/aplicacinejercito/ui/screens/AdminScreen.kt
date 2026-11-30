@@ -22,10 +22,8 @@ fun AdminScreen(estado: AppUiState, solicitudes: () -> Unit, instalaciones: () -
     val ocupadas = activas.count { c -> c.estado == EstadoCancha.HABILITADA && (
         estado.datos.reservas.any { it.canchaId == c.id && it.fecha == fecha && it.horaInicio == ahora.hour && it.ocupaHorario } ||
             ReglasReserva.bloqueadoPorEvento(c.id, fecha, ahora.hour, estado.datos.eventos, estado.datos.eventoCanchas)) }
-    val disponibles = activas.count { it.estado == EstadoCancha.HABILITADA && it.permite(fecha, ahora.hour) } - activas.count { c ->
-        c.estado == EstadoCancha.HABILITADA && c.permite(fecha, ahora.hour) && (
-            estado.datos.reservas.any { it.canchaId == c.id && it.fecha == fecha && it.horaInicio == ahora.hour && it.ocupaHorario } ||
-                ReglasReserva.bloqueadoPorEvento(c.id, fecha, ahora.hour, estado.datos.eventos, estado.datos.eventoCanchas)) }
+    // El resumen muestra el estado de las instalaciones; el horario se valida al reservar.
+    val disponibles = activas.count { it.estado == EstadoCancha.HABILITADA } - ocupadas
     val pendientes = estado.datos.reservas.count { it.estado == EstadoReserva.PENDIENTE }
     Pagina {
         Text("Administración", style = MaterialTheme.typography.headlineMedium)

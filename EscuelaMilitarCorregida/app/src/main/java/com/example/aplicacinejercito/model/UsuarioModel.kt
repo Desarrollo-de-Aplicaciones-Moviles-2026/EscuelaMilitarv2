@@ -25,4 +25,12 @@ data class PoliticaModel(
     val tokensSemana: Int,
     val anticipacionDias: Int,
     val requiereAprobacion: Boolean = true
-)
+) {
+    companion object {
+        fun inicial(grado: Grado): PoliticaModel = when (grado) {
+            Grado.CADETE -> PoliticaModel(grado, 3, 3)
+            Grado.CABO -> PoliticaModel(grado, 4, 7)
+            Grado.TENIENTE -> PoliticaModel(grado, 5, 14)
+        }
+    }
+}

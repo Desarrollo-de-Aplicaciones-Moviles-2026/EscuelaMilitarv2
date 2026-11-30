@@ -74,6 +74,22 @@ class PantallasTest {
         assertEquals(1, limpiezas)
         captura("solicitudes-expiradas")
     }
+    @Test fun inicioAdminCuentaInstalacionesHabilitadasFueraDelHorarioDeApertura() {
+        val noche = Fechas.hoy().atTime(23, 0).atZone(Fechas.zona).toInstant().toEpochMilli()
+        val base = datos.canchas.first()
+        val canchas = listOf(base, base.copy(id = "segunda"),
+            base.copy(id = "mantencion", estado = EstadoCancha.MANTENIMIENTO),
+            base.copy(id = "cerrada", estado = EstadoCancha.NO_DISPONIBLE),
+            base.copy(id = "archivada", activa = false))
+        compose.setContent { AplicacinEjercitoTheme { Surface {
+            AdminScreen(AppUiState(datos = datos.copy(canchas = canchas), ahora = noche), {}, {}, {})
+        } } }
+        compose.onNode(hasText("Disponibles") and hasText("2")).assertExists()
+        compose.onNode(hasText("Ocupadas") and hasText("0")).assertExists()
+        compose.onNode(hasText("En mantenimiento") and hasText("1")).assertExists()
+        compose.onNode(hasText("No disponibles") and hasText("1")).assertExists()
+        captura("inicio-admin-fuera-horario")
+    }
     @Test fun calendarioSemanalMuestraOtrosDiasYNavegaEntreSemanas() {
         var abierto = ""
         val lunes = java.time.LocalDate.parse(Fechas.semana(Fechas.hoy()))
@@ -227,7 +243,7 @@ class PantallasTest {
         } }
         compose.onNodeWithText("Campeonato interescuelas de atletismo").performScrollTo().performClick()
         assertEquals("e2", eventoId)
-        compose.onNodeWithText("Tienes 2 de 3 tokens disponibles esta semana").performScrollTo()
+        compose.onNodeWithText("Tienes 4 de 5 tokens disponibles esta semana").performScrollTo()
         captura("inicio-eventos")
     }
     @Test fun reportesMuestranDatosFiltradosYGraficos() {
