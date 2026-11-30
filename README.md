@@ -10,7 +10,7 @@ La aplicación organiza las reservas de instalaciones deportivas y la participac
 
 **Versión de entrega: Android 1.12, código 13, APK release firmado con una clave propia.** Backend Spring 0.0.7 en Render y PostgreSQL en Supabase.
 
-- [Descargar el APK firmado](https://github.com/Desarrollo-de-Aplicaciones-Moviles-2026/EscuelaMilitarv2/releases/download/v1.12-e4/EscuelaMilitar-1.12-release.apk).
+- [Descargar el APK firmado](https://github.com/Desarrollo-de-Aplicaciones-Moviles-2026/EscuelaMilitarv2/raw/refs/heads/main/entrega/EscuelaMilitar-1.12-release.apk).
 - [Release y suma SHA256](https://github.com/Desarrollo-de-Aplicaciones-Moviles-2026/EscuelaMilitarv2/releases/tag/v1.12-e4).
 - [Código y ejecución del backend Spring](https://github.com/Vnares94/deportes-api-escuela-militar).
 
