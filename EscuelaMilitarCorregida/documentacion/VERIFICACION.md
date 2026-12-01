@@ -1,4 +1,4 @@
-# Verificación de la entrega 1.12
+# Verificación de la entrega 1.13
 
 ## Alcance
 

@@ -1,10 +1,10 @@
-# Pruebas de la entrega 1.12
+# Pruebas de la entrega 1.13
 
 ## Resultados
 
-- Android: **139 casos, 0 fallos, 0 errores y 0 omisiones** en la ejecución completa. Incluye lógica unitaria, Room/DataStore con Robolectric, interfaz Compose en JVM e integraciones; no son todos pruebas unitarias puras.
-- Spring: **51 pruebas, 0 fallos, 0 errores y 0 omisiones**.
-- Cobertura de líneas de lógica: **96,28 %**; umbral de 80 % aprobado en el total y por paquete. [Alcance de la medición](COBERTURA_LOGICA.md).
+- Android: **140 casos, 0 fallos, 0 errores y 0 omisiones** en la ejecución completa. Incluye lógica unitaria, Room/DataStore con Robolectric, interfaz Compose en JVM e integraciones; no son todos pruebas unitarias puras.
+- Spring: **52 pruebas, 0 fallos, 0 errores y 0 omisiones**.
+- Cobertura de líneas de lógica: **96,3 %**; umbral de 80 % aprobado en el total y por paquete. [Alcance de la medición](COBERTURA_LOGICA.md).
 - APK release compilado y firma propia verificada. Lint release: 0 errores y 6 advertencias.
 - Pruebas instrumentadas de Android compiladas; su ejecución en un dispositivo físico no se realizó en esta verificación.
 

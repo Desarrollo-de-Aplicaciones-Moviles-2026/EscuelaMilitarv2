@@ -2,7 +2,7 @@
 
 ## Artefacto
 
-Android 1.12, código 13, paquete `com.example.aplicacinejercito`, mínimo Android 7/API 24. [APK y SHA256](https://github.com/Desarrollo-de-Aplicaciones-Moviles-2026/EscuelaMilitarv2/releases/tag/v1.12-e4). El APK se genera con la variante release y un keystore propio, no con la clave debug.
+Android 1.13, código 14, paquete `com.example.aplicacinejercito`, mínimo Android 7/API 24. [APK y SHA256](https://github.com/Desarrollo-de-Aplicaciones-Moviles-2026/EscuelaMilitarv2/releases/tag/v1.13-e4). El APK se genera con la variante release y un keystore propio, no con la clave debug.
 
 ## Configuración reproducible
 
@@ -26,7 +26,7 @@ El resultado está en `app/build/outputs/apk/release/app-release.apk`. Sin una c
 Para verificar un APK con las herramientas del SDK:
 
 ```bash
-apksigner verify --verbose --print-certs EscuelaMilitar-1.12-release.apk
+apksigner verify --verbose --print-certs EscuelaMilitar-1.13-release.apk
 keytool -list -v -keystore EscuelaMilitar-E4.jks -alias escuela-militar
 ```
 

@@ -1,11 +1,11 @@
 # Cobertura de lógica Android
 
-La pauta exige al menos 80 % de cobertura de la lógica. En la verificación de la entrega 1.12, JaCoCo registra **1191 de 1237 líneas**, equivalentes a **96,28 %**. La tarea `verificarCoberturaLogica` aprobó el umbral global y por paquete.
+La pauta exige al menos 80 % de cobertura de la lógica. En la verificación de la entrega 1.13, JaCoCo registra **1196 de 1242 líneas**, equivalentes a **96,3 %**. La tarea `verificarCoberturaLogica` aprobó el umbral global y por paquete.
 
 | Paquete medido | Cobertura de líneas |
 | --- | --- |
 | repository | 97,96 % |
-| model | 98,82 % |
+| model | 98,83 % |
 | data | 89,68 % |
 | viewmodel | 93,73 % |
 

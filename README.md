@@ -8,13 +8,13 @@ Proyecto de Desarrollo de Aplicaciones Móviles **DSY1105**, cuarto semestre de 
 
 La aplicación organiza las reservas de instalaciones deportivas y la participación en eventos. Los cadetes solicitan horarios; administración revisa las solicitudes y asigna cada bloque. Los cambios se comparten entre dispositivos mediante una API propia.
 
-**Versión de entrega: Android 1.12, código 13, APK release firmado con una clave propia.** Backend Spring 0.0.7 en Render y PostgreSQL en Supabase.
+**Versión de entrega: Android 1.13, código 14, APK release firmado con una clave propia.** Backend Spring 0.0.7 en Render y PostgreSQL en Supabase.
 
-- [Descargar el APK firmado](https://github.com/Desarrollo-de-Aplicaciones-Moviles-2026/EscuelaMilitarv2/raw/refs/heads/main/entrega/EscuelaMilitar-1.12-release.apk).
-- [Release y suma SHA256](https://github.com/Desarrollo-de-Aplicaciones-Moviles-2026/EscuelaMilitarv2/releases/tag/v1.12-e4).
+- [Descargar el APK firmado](https://github.com/Desarrollo-de-Aplicaciones-Moviles-2026/EscuelaMilitarv2/raw/refs/heads/main/entrega/EscuelaMilitar-1.13-release.apk).
+- [Release y suma SHA256](https://github.com/Desarrollo-de-Aplicaciones-Moviles-2026/EscuelaMilitarv2/releases/tag/v1.13-e4).
 - [Código y ejecución del backend Spring](https://github.com/Vnares94/deportes-api-escuela-militar).
 
-Requiere Android 7 o superior e internet. Los teléfonos pueden usar Wi-Fi distintas o datos móviles. Para instalar esta versión sobre un APK debug puede ser necesario desinstalar primero la app anterior, porque la clave de firma cambió. Se borrará su caché local; los registros guardados en el servidor se conservan. El release no muestra los botones de relleno rápido del login utilizados en debug.
+Requiere Android 7 o superior e internet. La versión oficial 1.13 actualiza la 1.12 con la misma firma y puede convivir con Escuela Militar Demo. Los teléfonos pueden usar Wi-Fi distintas o datos móviles. Para instalar esta versión sobre un APK debug puede ser necesario desinstalar primero la app anterior, porque la clave de firma cambió. Se borrará su caché local; los registros guardados en el servidor se conservan. El release no muestra los botones de relleno rápido del login utilizados en debug.
 
 ## Funcionalidades
 
