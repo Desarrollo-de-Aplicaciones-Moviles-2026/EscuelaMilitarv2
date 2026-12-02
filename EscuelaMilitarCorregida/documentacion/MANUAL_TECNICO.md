@@ -61,6 +61,6 @@ Los avisos son internos a la app, no notificaciones push del sistema. El directo
 
 ## Configuración
 
-Android lee `DEPORTES_API_URL` al compilar. Su `.env.example` es una plantilla. Spring recibe `DATABASE_URL` en formato JDBC, `DATABASE_USER`, `DATABASE_PASSWORD`, `DATABASE_SCHEMA`, `DEMO_DATA` y `PORT`. Flyway controla las migraciones del servidor y Hibernate valida la estructura. Usar una base aislada y datos ficticios en las pruebas.
+Android utiliza la API pública de Render por defecto, tanto desde Android Studio como al compilar por terminal. La variable opcional `DEPORTES_API_URL` permite reemplazar esa dirección al compilar, por ejemplo para probar con Spring local. Su `.env.example` es una plantilla y Gradle no lo carga automáticamente. Spring recibe `DATABASE_URL` en formato JDBC, `DATABASE_USER`, `DATABASE_PASSWORD`, `DATABASE_SCHEMA`, `DEMO_DATA` y `PORT`. Flyway controla las migraciones del servidor y Hibernate valida la estructura. Usar una base aislada y datos ficticios en las pruebas.
 
 Servicio de demostración: https://escuela-militar-api-vnares94.onrender.com/. Código del backend y arranque local: https://github.com/Vnares94/deportes-api-escuela-militar. En Render puede existir una espera de arranque; `/salud` solo confirma la respuesta del servicio. La lectura o escritura autenticada verifica el recorrido con la base.

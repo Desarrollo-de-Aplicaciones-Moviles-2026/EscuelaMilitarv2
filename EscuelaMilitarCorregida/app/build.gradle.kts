@@ -19,7 +19,9 @@ android {
         targetSdk = 35
         versionCode = 14
         versionName = "1.13"
-        val apiUrl = providers.environmentVariable("DEPORTES_API_URL").orElse("http://10.0.2.2:8081/").get().trimEnd('/') + "/"
+        val apiUrl = providers.environmentVariable("DEPORTES_API_URL")
+            .orElse("https://escuela-militar-api-vnares94.onrender.com/")
+            .get().trimEnd('/') + "/"
         val uri = URI(apiUrl)
         require(uri.scheme in listOf("http", "https") && uri.host != null && uri.userInfo == null && uri.query == null && uri.fragment == null) {
             "DEPORTES_API_URL debe ser una URL http(s) sin credenciales ni parámetros."

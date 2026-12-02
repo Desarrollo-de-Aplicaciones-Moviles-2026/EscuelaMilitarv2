@@ -44,17 +44,25 @@ Spring obtiene el rol y el titular desde la cuenta autenticada y valida las oper
 
 ## Abrir y ejecutar Android
 
-El proyecto Gradle está en `EscuelaMilitarCorregida`. Abrir esa carpeta en Android Studio. Usar JDK 17, Android SDK 35 y Build Tools 34.0.0. No se necesitan credenciales de PostgreSQL en Android.
+El proyecto Gradle está en `EscuelaMilitarCorregida`. Abrir esa carpeta en Android Studio, esperar la sincronización de Gradle, seleccionar el módulo `app` y pulsar Run. Usar JDK 17, Android SDK 35 y Build Tools 34.0.0.
+
+Sin configurar variables, la app utiliza la API pública de Render: `https://escuela-militar-api-vnares94.onrender.com/`. Basta con tener internet; no se necesitan credenciales de PostgreSQL en Android ni ejecutar Spring en el computador.
 
 Desde esa carpeta:
 
 ```bash
-DEPORTES_API_URL=https://escuela-militar-api-vnares94.onrender.com/ bash gradlew :app:assembleDebug
+bash gradlew :app:assembleDebug
 ```
 
 Instalar el APK generado en `app/build/outputs/apk/debug/`. Para el APK de entrega, seguir [la configuración de firma release](EscuelaMilitarCorregida/documentacion/FIRMA_APK.md).
 
-`DEPORTES_API_URL` se lee al compilar. Cambiarla requiere construir e instalar otra versión. `.env.example` contiene una plantilla; Gradle no carga automáticamente el archivo `.env`.
+Opcionalmente, `DEPORTES_API_URL` permite compilar contra otro servidor. Para un backend local accesible desde el emulador de Android Studio:
+
+```bash
+DEPORTES_API_URL=http://10.0.2.2:8081/ bash gradlew :app:assembleDebug
+```
+
+La variable se lee al compilar y, si está definida, reemplaza la URL de Render. Cambiarla requiere construir e instalar otra versión. Si se había definido una URL local, quitar esa variable y volver a ejecutar la app para usar Render. `.env.example` contiene una plantilla; Gradle no carga automáticamente el archivo `.env`.
 
 ## Ejecutar Spring y PostgreSQL
 
